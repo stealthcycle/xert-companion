@@ -859,6 +859,18 @@ function calendarFromActivities(acts, targets) {
   return Object.values(map);
 }
 
+// Name for the day's XSS target, e.g. "Low Intensity Training" when it is all low-intensity strain
+function targetLabel(daily, reason = {}) {
+  if (!daily || !(daily.total > 0)) return null;
+  const named = reason.target_type || reason.training_type;
+  if (typeof named === 'string' && named.trim()) return named;
+  const hi = (daily.high || 0) + (daily.peak || 0);
+  if (daily.low != null && hi <= daily.total * 0.05) return 'Low Intensity Training';
+  if ((daily.peak || 0) > (daily.high || 0)) return 'Peak Intensity Training';
+  return 'High Intensity Training';
+}
+function isXmb(wo) { return /\bXMB\b|magic bucket/i.test(`${wo?.name || ''} ${wo?.type || ''}`); }
+
 function buildModel(raw) {
   const user = raw.user || {}, status = raw.status || {}, today = raw.today || {}, info = raw.info || {};
   const targets = readTargets(raw.targets);
@@ -879,6 +891,13 @@ function buildModel(raw) {
   let calendar = readCalendar(raw.calendar);
   if (!calendar && (raw.activities || raw.targetsRange)) calendar = calendarFromActivities(raw.activities, raw.targetsRange);
 
+  // No workout of the day: fall back to what Xert assigned on today's calendar (e.g. an XMB Endurance Ride)
+  let todayWo = wotd;
+  if (!todayWo) {
+    const p = calendar?.find(d => d.date === isoLocal(0))?.planned?.[0];
+    if (p) todayWo = { path: p.path, altPath: null, name: p.name, description: p.notes || '', type: null, durationSec: p.durationSec, xss: p.xss, difficulty: null, focus: null, kind: 'assigned', rating: null, assigned: true };
+  }
+
   return {
     status: {
       trainingLoad: normXss(status.training_load)?.total ?? num(user.total_training_load?.total ?? user.total_training_load),
@@ -891,8 +910,9 @@ function buildModel(raw) {
     signature: readSignature(user, info, status),
     user: { name: user.name || user.username || null, weight: num(user.weight) },
     focus: { name: reason.focus || user.athlete_type || null, difficulty: num(reason.difficulty), phase: reason.phase || null, summary: reason.summary || null, intensity: reason.intensity || null },
+    targetLabel: targetLabel(daily, reason),
     xss: { daily, completed, remaining },
-    wotd, suggestions, calendar,
+    wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
     history: readHistory(raw.history),
   };
@@ -1212,17 +1232,23 @@ function activeWorkout(m) { return state.selected?.ref || m.wotd; }
 function renderWorkout(m) {
   const wo = activeWorkout(m);
   const isWotd = !state.selected;
-  $('woTag').textContent = isWotd ? 'Recommended session' : (state.selected.source === 'calendar' ? 'From calendar' : 'Alternative preview');
+  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? 'From calendar' : 'Alternative preview');
   $('backToWotd').classList.toggle('hidden', isWotd);
   const detail = wo?.path ? readWorkoutSegments(m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath]) : null;
   if (!wo) {
-    $('woTitle').textContent = 'No workout of the day';
-    $('woDesc').textContent = state.mode === 'live' ? 'Xert has no workout of the day for you. Pick an alternative below, or rest.' : '';
+    const d = m.xss.daily;
+    if (d?.total > 0) {
+      $('woTitle').textContent = m.targetLabel || 'Training target';
+      $('woDesc').textContent = `Xert's target today is ${fx(d.total)} XSS (${lhp(d)}). No set workout is assigned, so ride to the target, for example with Xert Magic Buckets, or pick a session below.`;
+    } else {
+      $('woTitle').textContent = 'Rest day';
+      $('woDesc').textContent = state.mode === 'live' ? 'Xert has no training target for you today. Rest, or pick a session below if you want to ride.' : '';
+    }
     $('woBadge').innerHTML = '';
   } else {
     $('woTitle').textContent = wo.name;
-    $('woDesc').textContent = wo.description || detail?.description || '';
-    $('woBadge').textContent = [wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
+    $('woDesc').textContent = wo.description || detail?.description || (isXmb(wo) ? 'Xert Magic Buckets: reach your XSS target without following a pre-defined workout. Use it in Xert EBC, on a Karoo or with the Garmin Connect IQ field.' : '');
+    $('woBadge').textContent = [isWotd ? m.targetLabel : null, wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
   }
   const xss = wo?.xss || detail?.xss || (isWotd ? m.xss.daily : null);
   $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec);
@@ -1270,7 +1296,8 @@ function renderChart(detail, sig, wo) {
   const box = $('chartBox');
   $('chartReadout').textContent = 'Tap a bar for details';
   if (!detail) {
-    box.innerHTML = `<div class="empty">${wo ? (state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : 'Nothing scheduled.'}</div>`;
+    const daily = state.model?.xss?.daily;
+    box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
     return;
   }
   const k = wattScale();
