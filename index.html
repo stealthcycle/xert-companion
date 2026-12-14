@@ -293,6 +293,10 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 .sheet-h { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .close-btn { border: 1.5px solid var(--line); background: var(--sub); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .85rem; flex: none; }
 .rstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
+.kv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .4rem; margin-top: .6rem; }
+.kv { background: var(--sub); border: 1px solid var(--line); border-radius: 12px; padding: .4rem .6rem; }
+.kv span { display: block; font-size: .72rem; font-weight: 600; color: var(--muted); text-transform: capitalize; overflow-wrap: anywhere; }
+.kv b { display: block; font-size: .92rem; font-weight: 700; color: var(--ink); overflow-wrap: anywhere; }
 .rstat { background: var(--sub); border: 1px solid var(--line); border-radius: 14px; padding: .55rem .7rem; }
 .rstat span { font-size: .75rem; color: var(--muted); font-weight: 600; display: block; }
 .rstat b { font-size: 1.05rem; font-weight: 700; color: var(--ink); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1747,7 +1751,7 @@ function rideHtml(a, ref, hadPath) {
     ${hasStreams ? `<div class="chart" style="margin-top:12px"><div class="row"><span>Power and MPA</span><span class="mono c-dim">drag to inspect</span></div><div id="ride-power"></div></div>` : ''}
     ${sigRows ? `<div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">Signature after this ride</div><table class="pd-table"><tr class="c-mu" style="font-size:.8rem"><td></td><td>Before</td><td>After</td><td></td></tr>${sigRows}</table></div>` : ''}
     ${a?.description ? `<p class="sub" style="margin-top:12px">${esc(a.description)}</p>` : ''}
-    ${extra.length ? `<details style="margin-top:12px"><summary>All summary fields</summary><table class="pd-table">${extra.map(([k, v]) => `<tr><td>${esc(k.replace(/_/g, ' '))}</td><td colspan="2">${esc(typeof v === 'number' ? round(v, 2) : v)}</td></tr>`).join('')}</table></details>` : ''}`;
+    ${extra.length ? `<details style="margin-top:12px"><summary>All summary fields</summary><div class="kv-grid">${extra.map(([k, v]) => `<div class="kv"><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(typeof v === 'number' ? round(v, 2) : v)}</b></div>`).join('')}</div></details>` : ''}`;
 }
 
 function readStreams(a) {
