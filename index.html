@@ -200,7 +200,11 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .cal-legend span { display: inline-flex; align-items: center; gap: .4rem; color: var(--muted); }
 .cal-legend i { width: .8rem; height: .8rem; border-radius: 4px; display: inline-block; border: 1.5px solid; }
 .cal-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .6rem; margin-top: 1rem; }
-.cal-feed { display: flex; flex-direction: column; gap: .75rem; max-height: 68vh; overflow-y: auto; padding: .15rem .3rem .15rem 0; margin-top: 1rem; }
+.cal-feed { display: flex; flex-direction: column; gap: .75rem; margin-top: 1rem; }
+@media (min-width: 700px) { .cal-feed { max-height: 68vh; overflow-y: auto; padding: .15rem .3rem .15rem 0; } }
+.past-days { display: flex; flex-direction: column; gap: .75rem; }
+.past-toggle { width: 100%; display: flex; justify-content: space-between; align-items: center; background: var(--sub); border: 1.5px dashed var(--line2); border-radius: 16px; padding: .7rem 1rem; font-size: .95rem; font-weight: 700; color: var(--ink2); }
+.past-toggle:hover { border-color: var(--brand); }
 .day { border-radius: 18px; padding: .9rem 1rem; border: 1.5px solid var(--line); background: var(--card); }
 .day > * + * { margin-top: .6rem; }
 .day.past { background: var(--sub); }
@@ -254,16 +258,6 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .tip { position: absolute; top: .15rem; background: var(--card); border: 1px solid var(--line2); border-radius: 12px; padding: .45rem .65rem; font-size: .85rem; line-height: 1.45; color: var(--ink2); pointer-events: none; white-space: nowrap; z-index: 5; box-shadow: 0 8px 24px rgba(20,30,60,.18); }
 .tip b { color: var(--ink); }
 .sw { display: inline-block; width: .6rem; height: .6rem; border-radius: 3px; margin-right: .35rem; vertical-align: 0; }
-.sig-edit { background: var(--sub); border: 1px solid var(--line); border-radius: 16px; padding: .85rem 1rem; }
-.sig-edit + .sig-edit { margin-top: .6rem; }
-.sig-edit label { font-size: 1rem; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: .5rem; }
-.sig-edit .dotc { width: .7rem; height: .7rem; border-radius: 99px; display: inline-block; }
-.sig-edit p { font-size: .85rem; color: var(--muted); margin: .3rem 0 0; line-height: 1.4; }
-.sig-edit input { width: 6rem; background: var(--card); border: 1px solid var(--line2); text-align: right; padding: .4rem .6rem; border-radius: 12px; font-size: 16px; font-weight: 700; }
-.sig-edit input:focus { outline: none; border-color: var(--brand); }
-.sig-edit .unit { font-size: .85rem; color: var(--muted); font-weight: 600; margin-left: .3rem; }
-.sig-edit .row > span:last-child:has(input) { white-space: nowrap; }
-.sig-edit .live { font-size: .8rem; color: var(--dim); white-space: nowrap; }
 .pd-table { width: 100%; border-collapse: collapse; font-size: .95rem; margin-top: .6rem; }
 .pd-table td { padding: .5rem .3rem; border-bottom: 1px solid var(--line); }
 .pd-table td:nth-child(n+2) { text-align: right; }
@@ -334,7 +328,6 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .sig-grid .kpi.big .kv { font-size: 2rem; }
   .cal-summary { grid-template-columns: 1fr 1fr; }
   .cal-summary .kpi:first-child { grid-column: 1 / -1; }
-  .cal-feed { max-height: none; overflow: visible; }
   .rstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast { top: auto; bottom: calc(5.6rem + var(--safe-b)); }
 }
@@ -430,7 +423,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="card">
           <div class="hrow">
             <div class="ico blue"><svg><use href="#i-bolt"/></svg></div>
-            <div><h2>Fitness signature <span id="sigPreviewTag" class="preview-tag hidden">WHAT-IF</span></h2><p>Your current Xert signature</p></div>
+            <div><h2>Fitness signature</h2><p>Your current Xert signature</p></div>
             <button class="linkbtn" onclick="switchTab('signature')">Trends →</button>
           </div>
           <div class="sig-grid">
@@ -476,7 +469,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     <div class="card">
       <div class="hrow">
         <div class="ico cyan"><svg><use href="#i-cal"/></svg></div>
-        <div><h2>Training calendar</h2><p>Past rides above, today highlighted, planned days below</p></div>
+        <div><h2>Training calendar</h2><p>Past rides, today and the days ahead</p></div>
         <button class="btn btn-soft" onclick="scrollToToday()"><svg class="i sm c-br"><use href="#i-target"/></svg>Today</button>
       </div>
       <div class="cal-legend">
@@ -520,33 +513,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="card">
           <div class="hrow">
             <div class="ico purple"><svg><use href="#i-bolt"/></svg></div>
-            <div><h2>Signature what-if</h2><p>Change a value to preview it. Nothing is sent to Xert.</p></div>
+            <div><h2>Estimated max power</h2><p>From your TP and HIE (P = TP + HIE / t), capped at PP. A guide, not Xert's full curve.</p></div>
           </div>
-          <div class="sig-edit">
-            <div class="row"><label for="inTP"><span class="dotc" style="background:#2F5BEA"></span>Threshold Power</label><span><input id="inTP" type="number" inputmode="numeric" oninput="sigInput()" /><span class="unit">W</span></span></div>
-            <div class="row"><p>Highest power you can hold without drawing on HIE.</p><span id="liveTP" class="live"></span></div>
-          </div>
-          <div class="sig-edit">
-            <div class="row"><label for="inHIE"><span class="dotc" style="background:#0891B2"></span>High Intensity Energy</label><span><input id="inHIE" type="number" step="0.1" inputmode="decimal" oninput="sigInput()" /><span class="unit">kJ</span></span></div>
-            <div class="row"><p>Energy available above TP before exhaustion.</p><span id="liveHIE" class="live"></span></div>
-          </div>
-          <div class="sig-edit">
-            <div class="row"><label for="inPP"><span class="dotc" style="background:#7A4FD6"></span>Peak Power</label><span><input id="inPP" type="number" inputmode="numeric" oninput="sigInput()" /><span class="unit">W</span></span></div>
-            <div class="row"><p>Maximum instantaneous sprint power.</p><span id="livePP" class="live"></span></div>
-          </div>
-          <div class="sig-edit">
-            <div class="row"><label for="inLTP"><span class="dotc" style="background:#14935F"></span>Lower Threshold</label><span><input id="inLTP" type="number" inputmode="numeric" oninput="sigInput()" /><span class="unit">W</span></span></div>
-            <div class="row"><p>Top of the purely aerobic, low-strain range.</p><span id="liveLTP" class="live"></span></div>
-          </div>
-          <div class="btn-row">
-            <button class="btn btn-primary" onclick="applySigPreview()">Apply preview</button>
-            <button class="btn btn-soft" onclick="resetSigPreview()">Reset to Xert</button>
-          </div>
-          <div class="divide">
-            <div class="eyebrow">Estimated max power</div>
-            <p class="sub" style="margin-top:.2rem">From TP and HIE (P = TP + HIE / t), capped at PP. A guide, not Xert's full curve.</p>
-            <table class="pd-table" id="pdTable"></table>
-          </div>
+          <table class="pd-table" id="pdTable"></table>
         </div>
       </div>
     </div>
@@ -921,8 +890,8 @@ const state = {
   mode: 'demo', model: null, raw: {}, diag: {}, diagSel: null,
   tab: 'home',
   selected: null,          // null = workout of the day, else { path, ref }
-  sigPreview: null,        // local what-if signature
-  demoDone: false, syncing: false,
+
+  demoDone: false, syncing: false, showPast: false,
   trendDays: 90, trendsDirty: true,
 };
 
@@ -1149,17 +1118,13 @@ function starsHtml(v, color) {
 /* =====================================================================
    SIGNATURE HELPERS
    ===================================================================== */
-function effectiveSig() { return state.sigPreview || state.model.signature; }
+function effectiveSig() { return state.model.signature; }
 function estPower(sig, sec) {
   if (sig.tp == null || sig.hie == null) return null;
   const p = sig.tp + (sig.hie * 1000) / sec;
   return sig.pp != null ? Math.min(sig.pp, p) : p;
 }
-// Live watts are resolved against the live TP; a what-if TP scales them.
-function wattScale() {
-  const live = state.model.signature.tp, prev = state.sigPreview?.tp;
-  return live && prev ? prev / live : 1;
-}
+function wattScale() { return 1; }
 
 /* =====================================================================
    RENDERING
@@ -1215,7 +1180,6 @@ function renderHome(m) {
   $('reasonSummary').classList.toggle('hidden', !m.focus.summary);
 
   const g = effectiveSig();
-  $('sigPreviewTag').classList.toggle('hidden', !state.sigPreview);
   $('valTP').textContent = fx(g.tp);
   $('tpPerKg').textContent = g.tp && m.user.weight ? `${(g.tp / m.user.weight).toFixed(2)} W/kg · ${fx(m.user.weight)} kg` : '';
   $('valHIE').textContent = g.hie != null ? round(g.hie, 1) : '—';
@@ -1361,7 +1325,7 @@ function renderCalendar(m) {
     <div class="kpi" data-k="green"><span class="kl">Last 7 days</span><span class="kv">${fx(doneSum?.total ?? 0)}<small>XSS</small></span><span class="ks">${rides7} ride${rides7 === 1 ? '' : 's'}${bts ? ` · ${bts} breakthrough${bts > 1 ? 's' : ''}` : ''}</span></div>
     <div class="kpi" data-k="cyan"><span class="kl">Next 7 days</span><span class="kv">${fx(planSum?.total ?? 0)}<small>XSS</small></span><span class="ks">planned</span></div>`;
 
-  feed.innerHTML = list.map(d => {
+  const dayHtml = d => {
     const off = dayDiff(d.date), dt = dateFromIso(d.date);
     const cls = off < 0 ? 'past' : off === 0 ? 'today' : 'future';
     const badge = off === 0 ? '<span class="badge b-today">Today</span>' : off < 0 ? '<span class="badge b-past">Past</span>' : '<span class="badge b-future">Planned</span>';
@@ -1397,7 +1361,14 @@ function renderCalendar(m) {
       ${table ? `<div class="xtable">${table}</div>` : ''}
       ${sessions}${empty}
     </div>`;
-  }).join('');
+  };
+  const pastDays = list.filter(d => dayDiff(d.date) < 0), restDays = list.filter(d => dayDiff(d.date) >= 0);
+  const pastRides = pastDays.reduce((a, d) => a + d.completed.length, 0);
+  const wide = innerWidth >= 700; // tablet/PC: whole range in a scrolling list, opened at today
+  if (wide) feed.innerHTML = list.map(dayHtml).join('');
+  else feed.innerHTML = (pastDays.length ? `<button class="past-toggle" onclick="togglePast()" aria-expanded="${state.showPast}">
+      <span>${state.showPast ? 'Hide' : 'Show'} past ${pastDays.length} days <span class="c-mu">· ${pastRides} ride${pastRides === 1 ? '' : 's'}</span></span><span class="chev">${state.showPast ? '▴' : '▾'}</span></button>
+      ${state.showPast ? `<div class="past-days">${pastDays.map(dayHtml).join('')}</div>` : ''}` : '') + restDays.map(dayHtml).join('');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough });
@@ -1409,48 +1380,24 @@ function renderCalendar(m) {
   });
 }
 
+function calWide() { return innerWidth >= 700; }
+function togglePast() { state.showPast = !state.showPast; renderCalendar(state.model); }
 function scrollToToday(smooth = true) {
   const feed = $('calFeed'), t = $('calToday');
   if (!feed || !t) return;
-  if (feed.scrollHeight > feed.clientHeight + 4) feed.scrollTo({ top: Math.max(0, t.offsetTop - feed.offsetTop - 4), behavior: smooth ? 'smooth' : 'instant' });
-  else window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 12), behavior: smooth ? 'smooth' : 'instant' });
+  if (calWide()) { feed.scrollTo({ top: Math.max(0, t.offsetTop - feed.offsetTop - 4), behavior: smooth ? 'smooth' : 'instant' }); return; }
+  window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 12), behavior: smooth ? 'smooth' : 'instant' });
 }
 
 /* ---------- Signature page ---------- */
 function renderSignaturePage(m) {
-  const live = m.signature, g = effectiveSig();
-  for (const [k, id] of [['tp', 'inTP'], ['hie', 'inHIE'], ['pp', 'inPP'], ['ltp', 'inLTP']]) {
-    if (document.activeElement !== $(id)) $(id).value = g[k] != null ? (k === 'hie' ? round(g[k], 1) : Math.round(g[k])) : '';
-  }
-  $('liveTP').textContent = live.tp != null ? `Xert: ${fx(live.tp)} W` : '';
-  $('liveHIE').textContent = live.hie != null ? `Xert: ${round(live.hie, 1)} kJ` : '';
-  $('livePP').textContent = live.pp != null ? `Xert: ${fx(live.pp)} W` : '';
-  $('liveLTP').textContent = live.ltp != null ? `Xert: ${fx(live.ltp)} W` : '';
-  renderPdTable();
-}
-function readSigInputs() {
-  const v = id => num($(id).value);
-  return { tp: v('inTP'), hie: v('inHIE'), pp: v('inPP'), ltp: v('inLTP') };
-}
-function renderPdTable() {
-  const live = state.model.signature, cur = readSigInputs();
+  const sig = m.signature;
   const rows = [[60, '1 min'], [180, '3 min'], [300, '5 min'], [480, '8 min'], [1200, '20 min'], [3600, '60 min']];
-  const changed = ['tp', 'hie', 'pp'].some(k => cur[k] != null && live[k] != null && Math.abs(cur[k] - live[k]) > 0.01);
-  $('pdTable').innerHTML = `<tr class="c-mu" style="font-size:.8rem"><td>Duration</td><td>Xert</td><td>${changed ? 'What-if' : ''}</td></tr>` +
-    rows.map(([s, l]) => {
-      const a = estPower(live, s), b = estPower(cur, s);
-      const d = changed && a != null && b != null ? Math.round(b - a) : null;
-      return `<tr><td>${l}</td><td>${fx(a)} W</td><td>${changed ? `${fx(b)} W <span class="${d >= 0 ? 'c-gr' : 'c-high'}" style="font-size:.8rem">${d >= 0 ? '+' : ''}${d}</span>` : ''}</td></tr>`;
-    }).join('');
+  $('pdTable').innerHTML = `<tr><td>Duration</td><td>Power</td><td>W/kg</td></tr>` + rows.map(([sec, l]) => {
+    const p = estPower(sig, sec);
+    return `<tr><td>${l}</td><td>${fx(p)} W</td><td>${p != null && m.user.weight ? (p / m.user.weight).toFixed(2) : '—'}</td></tr>`;
+  }).join('');
 }
-function sigInput() { renderPdTable(); }
-function applySigPreview() {
-  const c = readSigInputs(), live = state.model.signature;
-  const same = ['tp', 'hie', 'pp', 'ltp'].every(k => c[k] == null || live[k] == null || Math.abs(c[k] - live[k]) < 0.01);
-  state.sigPreview = same ? null : { tp: c.tp ?? live.tp, hie: c.hie ?? live.hie, pp: c.pp ?? live.pp, ltp: c.ltp ?? live.ltp };
-  render(); toast(same ? 'Values match Xert. No preview applied.' : 'What-if signature applied to Home (not sent to Xert).');
-}
-function resetSigPreview() { state.sigPreview = null; render(); toast('Back to your Xert signature.'); }
 
 /* ---------- Settings & diagnostics ---------- */
 function renderSettings() {
@@ -1497,9 +1444,9 @@ function switchTab(t) {
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + t));
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.id === 'nav-' + t));
   if (t === 'settings') fillSettings();
-  if (t === 'calendar') requestAnimationFrame(() => scrollToToday(false));
   if (t === 'signature' && state.model) requestAnimationFrame(() => renderTrends(state.model));
-  if (t !== 'home' && t !== 'calendar') window.scrollTo({ top: 0 });
+  if (t !== 'home') window.scrollTo({ top: 0 });
+  if (t === 'calendar' && calWide()) requestAnimationFrame(() => scrollToToday(false));
 }
 function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing your last sync.', true); return; } LS.get('token') ? syncLive() : (switchTab('settings'), toast('Connect your Xert account first.', true)); }
 function setBusy(b) { $('syncIcon').classList.toggle('spin', b); $('syncBtn').disabled = b; renderChrome(); }
