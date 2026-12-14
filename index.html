@@ -1461,7 +1461,7 @@ function renderSettings() {
   const connected = !!LS.get('token'), c = cfg();
   $('disconnectBtn').classList.toggle('hidden', !connected);
   $('connInfo').textContent = connected
-    ? `Connected with ${c.clientId}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
+    ? `Connected to Xert${c.clientId === DEFAULT_CLIENT_ID ? "" : " with your own client ID"}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
     : (c.clientId ? 'Not connected. Tap Save & authorise.' : 'Add your client ID to connect. Until then the app shows demo data.');
 }
 function fillSettings() {
