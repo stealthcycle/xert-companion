@@ -330,8 +330,19 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .kpi.text .kv { font-size: 1rem; }
   .status-title { font-size: 1.75rem; }
   .sig-grid .kpi.big .kv { font-size: 2rem; }
-  .cal-summary { grid-template-columns: 1fr 1fr; }
-  .cal-summary .kpi:first-child { grid-column: 1 / -1; }
+  /* calendar header stays on top while the day list scrolls, condensed for small screens */
+  .cal-top { position: sticky; top: 0; z-index: 6; margin: -1rem -1rem 0; padding: .75rem 1rem .7rem; background: var(--card); border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 14px -12px rgba(10,15,30,.35); }
+  .cal-top .hrow p { display: none; }
+  .cal-top .hrow .ico { width: 2.2rem; height: 2.2rem; }
+  .cal-top .hrow h2 { font-size: 1.1rem; }
+  .cal-top .cal-legend { font-size: .75rem; gap: .75rem; margin-top: .1rem; }
+  .cal-summary { grid-template-columns: 1.3fr 1fr 1fr; gap: .4rem; margin-top: .55rem; }
+  .cal-summary .kpi { padding: .45rem .55rem; border-radius: 12px; min-width: 0; }
+  .cal-summary .kpi .kl { font-size: .68rem; }
+  .cal-summary .kpi .kv { font-size: 1.1rem; margin-top: .05rem; }
+  .cal-summary .kpi.text .kv { font-size: .8rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+  .cal-summary .kpi .ks { font-size: .68rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+  .cal-feed { margin-top: .75rem; }
   .rstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast { top: auto; bottom: calc(5.6rem + var(--safe-b)); }
 }
@@ -471,6 +482,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   <!-- ============ CALENDAR ============ -->
   <section id="page-calendar" class="page">
     <div class="card">
+      <div class="cal-top">
       <div class="hrow">
         <div class="ico cyan"><svg><use href="#i-cal"/></svg></div>
         <div><h2>Training calendar</h2><p>Past rides, today and the days ahead</p></div>
@@ -482,6 +494,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <span><i style="background:var(--sub);border-color:var(--line2)"></i>Past</span>
       </div>
       <div id="calSummary" class="cal-summary"></div>
+      </div>
       <div id="calFeed" class="cal-feed"></div>
     </div>
   </section>
@@ -1390,7 +1403,8 @@ function scrollToToday(smooth = true) {
   const feed = $('calFeed'), t = $('calToday');
   if (!feed || !t) return;
   if (calWide()) { feed.scrollTo({ top: Math.max(0, t.offsetTop - feed.offsetTop - 4), behavior: smooth ? 'smooth' : 'instant' }); return; }
-  window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - 12), behavior: smooth ? 'smooth' : 'instant' });
+  const head = document.querySelector('#page-calendar .cal-top')?.offsetHeight || 0;
+  window.scrollTo({ top: Math.max(0, t.getBoundingClientRect().top + scrollY - head - 10), behavior: smooth ? 'smooth' : 'instant' });
 }
 
 /* ---------- Signature page ---------- */
