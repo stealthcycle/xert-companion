@@ -546,14 +546,15 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <div class="ico blue"><svg><use href="#i-key"/></svg></div>
           <div><h2>Connect to Xert</h2><p>PKCE sign-in, read-only, no secret stored</p></div>
         </div>
-        <div class="note">
+        <div class="note hidden" id="sharedNote">Just tap <b>Save &amp; authorise</b> and sign in with your own Xert account. The app only reads your data.</div>
+        <div class="note" id="setupSteps">
           <ol>
             <li>Open <a href="https://www.xertonline.com/integrations/myapp" target="_blank" rel="noopener">Xert → Integrations → My App</a> and set up your own app.</li>
             <li>Paste its client ID (starts with <code>xa_</code>) below. The <code>xk_</code> key and <code>xs_</code> secret are for scripts.</li>
             <li>Make sure the redirect URI below is registered on that page.</li>
           </ol>
         </div>
-        <div class="field"><label for="clientId">Client ID</label><input id="clientId" placeholder="xa_…" autocomplete="off" spellcheck="false" /></div>
+        <div class="field"><label for="clientId" id="clientIdLabel">Client ID</label><input id="clientId" placeholder="xa_…" autocomplete="off" spellcheck="false" /></div>
         <div class="field">
           <label for="redirectUri">Redirect URI</label>
           <div class="copyrow"><input id="redirectUri" readonly /><button class="btn btn-soft" onclick="copyText(redirectUri(), 'Redirect URI copied.')">Copy</button></div>
@@ -603,7 +604,11 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 /* =====================================================================
    CONFIG & STORAGE
    ===================================================================== */
+// Built-in public client ID so friends can just tap Connect. A client ID is not a secret:
+// sign-in uses PKCE and no client secret is ever sent or stored.
+const DEFAULT_CLIENT_ID = '';
 const DEFAULTS = {
+  clientId: DEFAULT_CLIENT_ID,
   apiBase: 'https://www.xertonline.com',
   scopes: 'profile training:read workouts:read activities:read calendar:read',
 };
@@ -612,7 +617,14 @@ const LS = {
   set(k, v) { localStorage.setItem('xc_' + k, JSON.stringify(v)); },
   del(k) { localStorage.removeItem('xc_' + k); },
 };
-const cfg = () => ({ ...DEFAULTS, ...LS.get('cfg', {}) });
+const cfg = () => { const s = LS.get('cfg', {}); return { ...DEFAULTS, ...s, clientId: s.clientId || DEFAULTS.clientId }; };
+// A share link can carry the client ID: …/xert-companion/?cid=xa_…
+(() => {
+  const q = new URLSearchParams(location.search), cid = q.get('cid');
+  if (!cid) return;
+  if (/^xa_[\w-]+$/.test(cid)) { const s = LS.get('cfg', {}); if (s.clientId !== cid) { LS.set('cfg', { ...s, clientId: cid }); LS.del('token'); } }
+  q.delete('cid'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+})();
 
 // The app's own base path, so a hosted copy (e.g. https://you.github.io/xert/) works too.
 function appBasePath() {
@@ -1450,11 +1462,16 @@ function renderSettings() {
   $('disconnectBtn').classList.toggle('hidden', !connected);
   $('connInfo').textContent = connected
     ? `Connected with ${c.clientId}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
-    : (c.clientId ? 'Not connected. Tap Save & authorize.' : 'Add your client ID to connect. Until then the app shows demo data.');
+    : (c.clientId ? 'Not connected. Tap Save & authorise.' : 'Add your client ID to connect. Until then the app shows demo data.');
 }
 function fillSettings() {
   const c = cfg();
-  $('clientId').value = c.clientId || ''; $('apiBase').value = c.apiBase; $('scopes').value = c.scopes;
+  $('clientId').value = LS.get('cfg', {}).clientId && LS.get('cfg', {}).clientId !== DEFAULT_CLIENT_ID ? LS.get('cfg', {}).clientId : (DEFAULT_CLIENT_ID ? '' : c.clientId || '');
+  $('clientId').placeholder = DEFAULT_CLIENT_ID ? 'Optional: your own xa_… ID' : 'xa_…';
+  $('clientIdLabel').textContent = DEFAULT_CLIENT_ID ? 'Client ID (optional, built-in one is used if empty)' : 'Client ID';
+  $('setupSteps').classList.toggle('hidden', !!DEFAULT_CLIENT_ID);
+  $('sharedNote').classList.toggle('hidden', !DEFAULT_CLIENT_ID);
+  $('apiBase').value = c.apiBase; $('scopes').value = c.scopes;
   $('redirectUri').value = redirectUri();
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
   $('originHint').textContent = location.protocol === 'file:'
@@ -1497,7 +1514,7 @@ function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing yo
 function setBusy(b) { $('syncIcon').classList.toggle('spin', b); $('syncBtn').disabled = b; renderChrome(); }
 function saveCfg() {
   const c = cfg();
-  const next = { clientId: $('clientId').value.trim(), apiBase: ($('apiBase').value.trim() || DEFAULTS.apiBase).replace(/\/+$/, ''), scopes: $('scopes').value.trim() || DEFAULTS.scopes };
+  const next = { clientId: $('clientId').value.trim() || DEFAULTS.clientId, apiBase: ($('apiBase').value.trim() || DEFAULTS.apiBase).replace(/\/+$/, ''), scopes: $('scopes').value.trim() || DEFAULTS.scopes };
   if (next.clientId !== c.clientId || next.apiBase !== c.apiBase) LS.del('token');
   LS.set('cfg', next);
 }
