@@ -1,0 +1,64 @@
+# Xert Companion
+
+A personal, mobile-first training dashboard backed by Xert's official API (v2). Four tabs along the bottom:
+
+- **Home:** freshness and star rating, focus target, XSS done and remaining (Low / High / Peak), XFAI's reason for today's target, your fitness signature (TP, HIE, PP, estimated 20-minute power, LTP), and the recommended session with its interval profile and alternatives (tap to preview).
+- **Calendar:** a scrolling feed of the past 14 days, today and the next 21 days. Past days show what you rode with actual XSS and breakthroughs, today shows done and remaining, and future days show planned workouts with forecast XSS. "Load" puts a planned workout on Home with its interval chart.
+- **Fitness:** trend charts of TP, HIE and PP over 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
+- **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused.
+- **Offline:** a service worker keeps the app itself available offline, and your last sync is stored on the device, so it opens without a connection and shows when it was last synced.
+- **Sync:** client ID and connection settings, plus diagnostics with the raw JSON from every API call.
+
+It is one static page with no build step, no server code and no third-party scripts. It runs in demo mode with sample data until you connect.
+
+## How it talks to Xert
+
+- **Sign-in:** OAuth Authorization Code with PKCE (S256), the flow Xert requires for a personal "My App". No client secret exists or is stored.
+- **No proxy needed:** Xert allows browser calls (CORS) from `localhost` / `127.0.0.1` and from the origin of any https redirect URI you register.
+- **Scopes (read-only):** `profile training:read workouts:read activities:read calendar:read`. The app never writes to your account.
+- **Tokens:** kept in this browser's localStorage only. Access tokens last about an hour; the app refreshes them automatically and stores the rotated refresh token. "Disconnect" revokes the token.
+- **Endpoints used per sync (about 8 calls; the personal limit is 60/min):**
+  - `GET /oauth/v2/user` (signature, freshness)
+  - `GET /oauth/v2/training/status` (stars, level, freshness, loads)
+  - `GET /oauth/v2/training/today?limit=5&kinds=workout` (targets + reason, workout of the day, suggestions)
+  - `GET /oauth/v2/training/targets?from=today&to=today` (daily / completed / remaining XSS)
+  - `GET /oauth/v2/calendar`, as two calls (-14 to +6 days and +7 to +21 days) because each call is limited to 31 days. If it fails, the app falls back to `/oauth/v2/activity` plus a 14-day `/training/targets`.
+  - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
+  - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
+  - On demand: `GET /oauth/v2/activity/{path}?include_session_data=1&resolution=5` when you open a ride
+- It re-syncs when opened if the last sync is older than 10 minutes, or when you tap **Sync**.
+
+## Setup (5 minutes)
+
+1. **Create your Xert personal app.** In Xert, go to **Integrations → My App** (https://www.xertonline.com/integrations/myapp). Keep the default "What it may do" preset. Copy the client ID (starts with `xa_`). Don't use the **Client Key** (`xk_`) and **Client Secret** (`xs_`) shown on the same page: those are for unattended scripts, only reach a few endpoints (no status, targets or calendar), and the secret should never sit in a web page. A Xert subscription or trial is required for API access.
+2. **Run the page on localhost.** From this folder:
+   ```
+   python3 -m http.server 8080
+   ```
+   (or `npx http-server -p 8080`). Then open **http://localhost:8080**. Do not open `index.html` as a file; sign-in needs an http origin.
+3. **Connect.** Tap the gear, paste your client ID, and tap **Save & connect**. Xert asks you to approve the scopes, then sends you back to the dashboard.
+
+The redirect URI is `http://localhost:8080/callback`. Xert pre-approves `http://localhost/callback` and `http://127.0.0.1/callback` on any port, so nothing else needs registering. The `callback/` folder just hands the sign-in code back to the main page.
+
+## Using it on your phone
+
+Localhost only works on the computer running it. To use it on your phone, host the folder on any https static host (GitHub Pages, Netlify, Cloudflare Pages), then:
+
+1. Open the hosted page and tap the gear. Copy the **Redirect URI** it shows (for example `https://you.github.io/xert/callback`).
+2. Add that URI on your Xert My App page. Its origin is then allowed to call the API.
+3. Connect. On iOS/Android you can "Add to Home Screen"; the page has a manifest and icon.
+
+## What has and hasn't been verified
+
+- The auth flow, endpoint paths, scopes, units and the XSS object shape (`{total, low, high, peak}`) come from Xert's API docs (API.html, llms.txt, openapi.yaml, the PKCE and My App pages), as of December 2026.
+- The app was tested end to end in a headless browser against a mock Xert server: PKCE sign-in, token refresh, parallel sync, calendar fallback, suggestion preview and HTML escaping.
+- It has **not** yet run against your real Xert account. The docs did not show complete field lists for `/oauth/v2/calendar` and `/oauth/v2/workout/{path}`, so those readers accept several likely shapes (including the v1 names `xss/xlss/xhss/xpss` and `workout[]` sets with `power`, `duration`, `interval_count`, `power_rest`, `duration_rest`). If a tile shows "—" after you connect, open **Sync diagnostics**: it shows the exact JSON Xert returned, which is what to adjust the reader for.
+
+## Files
+
+- `index.html`: the whole app
+- `callback/index.html`: OAuth return page
+- `sw.js`: offline support
+- `manifest.webmanifest`, `icon.svg`, `icon-*.png`: home-screen install
+
+Personal tool, not affiliated with Xert. API terms: https://www.xertonline.com/legal/api
