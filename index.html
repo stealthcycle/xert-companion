@@ -27,7 +27,7 @@
   --ink: #1B2236; --ink2: #333C57; --muted: #5D6783; --dim: #7D87A3;
   --brand: #2F5BEA; --brand-ink: #FFFFFF; --accent: #E8590C;
   --banner: #E3F0FA; --banner-ink: #0B2A5B; --banner-line: #BCD6EA;
-  --low: #0891B2; --high: #E8590C; --peak: #7A4FD6;
+  --low: #1E6FD9; --high: #E0A800; --peak: #DC2626; --high-ink: #8F6500; --cyan: #0891B2; --purple: #7A4FD6;
   --good: #14935F; --warn: #B45309; --bad: #E11D48;
   --st-vfresh: #4D7C0F; --st-fresh: #0284C7; --st-tired: #B45309; --st-vtired: #E11D48; --st-detrain: #92400E; --st-none: #5D6783;
   --shadow: 0 1px 2px rgba(20,30,60,.05), 0 12px 28px -16px rgba(20,30,60,.22);
@@ -40,7 +40,7 @@
   --ink: #EEF1F8; --ink2: #CDD3E6; --muted: #9AA4C0; --dim: #7A84A3;
   --brand: #4A72F0; --accent: #F07A35;
   --banner: #D7E8F6; --banner-ink: #0B2A5B; --banner-line: #AFCBE3;
-  --low: #22B5D6; --high: #F07A35; --peak: #9B7BE8;
+  --low: #4C8DF0; --high: #E8B10C; --peak: #F05252; --high-ink: #E8B10C; --cyan: #22B5D6; --purple: #9B7BE8;
   --good: #34C08A; --warn: #F5B544; --bad: #FB6F8A;
   --st-vfresh: #A3E635; --st-fresh: #38BDF8; --st-tired: #FBBF24; --st-vtired: #FB7185; --st-detrain: #D97706; --st-none: #9AA4C0;
   --shadow: none;
@@ -137,7 +137,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .kpi .kv small { font-size: .5em; font-weight: 700; margin-left: .15rem; letter-spacing: 0; }
 .kpi .ks { display: block; font-size: .8rem; color: var(--muted); margin-top: .15rem; }
 .kpi.text .kv { font-size: 1.1rem; line-height: 1.25; white-space: normal; }
-.kpi[data-k=green] { --k: var(--good); } .kpi[data-k=orange] { --k: var(--accent); } .kpi[data-k=purple] { --k: var(--peak); } .kpi[data-k=cyan] { --k: var(--low); } .kpi[data-k=navy] { --k: var(--ink2); }
+.kpi[data-k=green] { --k: var(--good); } .kpi[data-k=orange] { --k: var(--accent); } .kpi[data-k=purple] { --k: var(--purple); } .kpi[data-k=cyan] { --k: var(--cyan); } .kpi[data-k=navy] { --k: var(--ink2); }
 
 .bar { width: 100%; height: .6rem; background: var(--sub); border: 1px solid var(--line); border-radius: 99px; overflow: hidden; }
 .bar > div { height: 100%; background: linear-gradient(90deg, var(--brand), #14935F); border-radius: 99px; transition: width .5s; }
@@ -146,8 +146,8 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .legend { display: flex; gap: 1rem; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
 .legend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 3px; margin-right: .35rem; vertical-align: 0; }
 .bg-low { background: var(--low); } .bg-high { background: var(--high); } .bg-peak { background: var(--peak); }
-.c-low { color: var(--low); } .c-high { color: var(--high); } .c-peak { color: var(--peak); }
-.c-or { color: var(--accent); } .c-cy { color: var(--low); } .c-gr { color: var(--good); } .c-am { color: var(--warn); } .c-pu { color: var(--peak); } .c-mu { color: var(--muted); } .c-dim { color: var(--dim); } .c-br { color: var(--brand); }
+.c-low { color: var(--low); } .c-high { color: var(--high-ink); } .c-peak { color: var(--peak); }
+.c-or { color: var(--accent); } .c-cy { color: var(--cyan); } .c-gr { color: var(--good); } .c-am { color: var(--warn); } .c-pu { color: var(--purple); } .c-mu { color: var(--muted); } .c-dim { color: var(--dim); } .c-br { color: var(--brand); }
 .reason { font-size: .95rem; color: var(--ink2); line-height: 1.5; margin-top: 1rem; padding: .7rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--brand) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); }
 
 /* Signature tiles */
@@ -226,7 +226,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .day > * + * { margin-top: .6rem; }
 .day.past { background: var(--sub); }
 .day.today { border: 2px solid var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--card)); box-shadow: var(--shadow); }
-.day.future { border-style: dashed; border-color: color-mix(in srgb, var(--low) 45%, var(--line)); }
+.day.future { border-style: dashed; border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)); }
 .day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .75rem; }
 .day-h .date { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
 .day-h .wd { font-size: .95rem; color: var(--muted); margin-left: .4rem; font-weight: 500; }
@@ -235,7 +235,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .badge { font-size: .72rem; font-weight: 800; padding: .12rem .55rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; margin-left: .45rem; white-space: nowrap; display: inline-block; vertical-align: .1em; }
 .b-today { background: var(--brand); color: #fff; }
 .b-past { background: var(--line); color: var(--ink2); }
-.b-future { background: color-mix(in srgb, var(--low) 14%, var(--card)); color: var(--low); }
+.b-future { background: color-mix(in srgb, var(--cyan) 14%, var(--card)); color: var(--cyan); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
 .b-near { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .xtable { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .55rem .8rem; font-size: .9rem; }
@@ -252,7 +252,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .session .note { font-size: .85rem; color: var(--muted); margin-top: .25rem; line-height: 1.4; }
 .session .kind { font-size: .68rem; font-weight: 800; text-transform: uppercase; padding: .08rem .45rem; border-radius: 999px; margin-right: .45rem; vertical-align: .12em; letter-spacing: .04em; }
 .k-done { background: color-mix(in srgb, var(--good) 14%, var(--card)); color: var(--good); }
-.k-plan { background: color-mix(in srgb, var(--low) 14%, var(--card)); color: var(--low); }
+.k-plan { background: color-mix(in srgb, var(--cyan) 14%, var(--card)); color: var(--cyan); }
 .load, .detail-btn { background: var(--sub); border: 1.5px solid var(--line); color: var(--ink); font-size: .85rem; font-weight: 700; padding: .4rem .85rem; border-radius: 999px; flex: none; }
 .load { background: var(--brand); border-color: var(--brand); color: #fff; }
 .detail-btn:hover { border-color: var(--brand); }
@@ -399,9 +399,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
       <circle cx="32" cy="32" r="27" fill="none" stroke="#0B2A5B" stroke-width="7"/>
       <circle cx="32" cy="32" r="27" fill="none" stroke="#2F5BEA" stroke-width="2" stroke-dasharray="3 5"/>
       <circle cx="32" cy="32" r="19.5" fill="#fff" stroke="#0B2A5B" stroke-width="2"/>
-      <rect x="20.5" y="31" width="6" height="8" rx="1.6" fill="#0891B2"/>
-      <rect x="29" y="25" width="6" height="14" rx="1.6" fill="#E8590C"/>
-      <rect x="37.5" y="20" width="6" height="19" rx="1.6" fill="#7A4FD6"/>
+      <rect x="20.5" y="31" width="6" height="8" rx="1.6" fill="#1E6FD9"/>
+      <rect x="29" y="25" width="6" height="14" rx="1.6" fill="#E0A800"/>
+      <rect x="37.5" y="20" width="6" height="19" rx="1.6" fill="#DC2626"/>
       <path d="M19 39.8h26" stroke="#0B2A5B" stroke-width="2" stroke-linecap="round"/>
       <text x="32" y="47.6" text-anchor="middle" font-family="Outfit,sans-serif" font-size="6.3" font-weight="800" fill="#0B2A5B">XSS</text>
     </svg>
@@ -510,7 +510,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
       </div>
       <div class="cal-legend">
         <span><i style="background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand)"></i>Today</span>
-        <span><i style="background:var(--card);border-color:var(--low);border-style:dashed"></i>Planned</span>
+        <span><i style="background:var(--card);border-color:var(--cyan);border-style:dashed"></i>Planned</span>
         <span><i style="background:var(--sub);border-color:var(--line2)"></i>Past</span>
       </div>
       <div id="calSummary" class="cal-summary"></div>
@@ -609,7 +609,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 20</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 21</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1326,7 +1326,7 @@ function renderWorkout(m) {
   } else {
     $('woTitle').textContent = wo.name;
     $('woDesc').textContent = wo.description || detail?.description || (isXmb(wo) ? 'Xert Magic Buckets: reach your XSS target without following a pre-defined workout. Use it in Xert EBC, on a Karoo or with the Garmin Connect IQ field.' : '');
-    $('woBadge').textContent = [isWotd ? m.targetLabel : null, wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
+    $('woBadge').textContent = [isWotd && wo.assigned ? m.targetLabel : null, wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
   }
   const xss = wo?.xss || detail?.xss || (isWotd ? m.xss.daily : null);
   $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec);
@@ -1374,9 +1374,9 @@ function zoneFor(w, sig) {
 // Free ride / Xert Magic Buckets: one bucket per strain type, filled by what is done so far today
 function bucketsHtml(target, done, sig) {
   const kinds = [
-    ['low', 'Low', '#0891B2', sig?.ltp ? `under ${fx(sig.ltp)} W` : 'easy aerobic'],
-    ['high', 'High', '#E8590C', sig?.ltp && sig?.tp ? `${fx(sig.ltp)}–${fx(sig.tp)} W` : 'threshold'],
-    ['peak', 'Peak', '#7A4FD6', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
+    ['low', 'Low', 'var(--low)', sig?.ltp ? `under ${fx(sig.ltp)} W` : 'easy aerobic'],
+    ['high', 'High', 'var(--high)', sig?.ltp && sig?.tp ? `${fx(sig.ltp)}–${fx(sig.tp)} W` : 'threshold'],
+    ['peak', 'Peak', 'var(--peak)', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
   ];
   const W = 64, H = 78, top = 6, bot = 74, inset = 7; // bucket: wider at the rim, narrower at the base
   const cells = kinds.map(([k, label, col, band]) => {
@@ -1385,15 +1385,15 @@ function bucketsHtml(target, done, sig) {
     const y = bot - frac * (bot - top);
     const xAt = yy => inset * (yy - top) / (bot - top); // side slant at height yy
     const shape = `M2 ${top} L${W - 2} ${top} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z`;
-    const fill = frac > 0 ? `<path d="M${2 + xAt(y)} ${y} L${W - 2 - xAt(y)} ${y} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z" fill="${col}" opacity=".85"/>` : '';
-    const tint = on ? `<path d="${shape}" fill="${col}" opacity=".10"/>` : '';
+    const fill = frac > 0 ? `<path d="M${2 + xAt(y)} ${y} L${W - 2 - xAt(y)} ${y} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z" style="fill:${col}" opacity=".85"/>` : '';
+    const tint = on ? `<path d="${shape}" style="fill:${col}" opacity=".12"/>` : '';
     return `<div class="bkt${on ? '' : ' off'}">
       <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${fx(d)} of ${fx(t)} XSS` : 'none needed'}">
-        ${tint}${fill}<path d="${shape}" fill="none" stroke="${on ? col : 'var(--line2)'}" stroke-width="2.5" stroke-linejoin="round"/>
-        <path d="M-2 ${top} L${W + 2} ${top}" stroke="${on ? col : 'var(--line2)'}" stroke-width="3.5" stroke-linecap="round"/>
-        ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+        ${tint}${fill}<path d="${shape}" fill="none" style="stroke:${on ? col : 'var(--line2)'}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-2 ${top} L${W + 2} ${top}" style="stroke:${on ? col : 'var(--line2)'}" stroke-width="3.5" stroke-linecap="round"/>
+        ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" style="stroke:${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       </svg>
-      <b style="color:${on ? col : 'var(--muted)'}">${label}</b>
+      <b style="color:${on ? (k === 'high' ? 'var(--high-ink)' : col) : 'var(--muted)'}">${label}</b>
       <span class="bv">${on ? (done ? `${fx(Math.min(d, t))} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
       <span class="bb">${on ? esc(band) : 'not needed'}</span></div>`;
   }).join('');
@@ -1420,19 +1420,19 @@ function renderChart(detail, sig, wo) {
   const W = 300, H = 84, base = 80, top = 4;
   const maxW = Math.max(...segs.map(s => s.watts || 0), (sig.tp || 0) * 1.25, 1);
   const y = w => base - (Math.max(0, w) / maxW) * (base - top);
-  const colors = { low: ['rgba(8,145,178,.32)', '#0891B2'], high: ['rgba(232,89,12,.38)', '#E8590C'], peak: ['rgba(122,79,214,.45)', '#7A4FD6'] };
+  const colors = { low: ['color-mix(in srgb, var(--low) 30%, transparent)', 'var(--low)'], high: ['color-mix(in srgb, var(--high) 45%, transparent)', 'var(--high)'], peak: ['color-mix(in srgb, var(--peak) 40%, transparent)', 'var(--peak)'] };
   let x = 0, rects = '';
   segs.forEach((s, i) => {
     const w = (s.sec / detail.totalSec) * W;
     const [fill, stroke] = colors[zoneFor(s.watts, sig)];
     const yy = y(s.watts || 0);
-    rects += `<rect class="seg" data-i="${i}" x="${x.toFixed(2)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, w - (w > 3 ? 0.7 : 0)).toFixed(2)}" height="${(base - yy).toFixed(1)}" rx="${w > 4 ? 1.2 : 0}" fill="${fill}" stroke="${stroke}" stroke-width="${w > 3 ? 0.8 : 0}"/>`;
+    rects += `<rect class="seg" data-i="${i}" x="${x.toFixed(2)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, w - (w > 3 ? 0.7 : 0)).toFixed(2)}" height="${(base - yy).toFixed(1)}" rx="${w > 4 ? 1.2 : 0}" style="fill:${fill};stroke:${stroke}" stroke-width="${w > 3 ? 0.8 : 0}"/>`;
     x += w;
   });
   let tpLine = '';
   if (sig.tp) {
     const ty = y(sig.tp).toFixed(1);
-    tpLine = `<line x1="0" y1="${ty}" x2="${W}" y2="${ty}" stroke="#2F5BEA" stroke-dasharray="4,2" opacity=".85"/><text x="${W - 2}" y="${ty - 2.5}" text-anchor="end" fill="#2F5BEA" font-size="7.5" font-weight="700" font-family="Outfit,system-ui,sans-serif">TP ${fx(sig.tp)}W</text>`;
+    tpLine = `<line x1="0" y1="${ty}" x2="${W}" y2="${ty}" style="stroke:var(--ink)" stroke-dasharray="4,2" opacity=".7"/><text x="${W - 2}" y="${ty - 2.5}" text-anchor="end" style="fill:var(--ink)" font-size="7.5" font-weight="700" font-family="Outfit,system-ui,sans-serif">TP ${fx(sig.tp)}W</text>`;
   }
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" y1="${base}" x2="${W}" y2="${base}" style="stroke:var(--line2)"/>${rects}${tpLine}</svg>`;
   box.querySelectorAll('rect.seg').forEach(r => {
