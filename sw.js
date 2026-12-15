@@ -1,7 +1,7 @@
 // Xert Companion service worker: keeps the app shell available offline.
 // Only same-origin files are cached. Xert API calls are never touched;
 // your last synced data is kept by the app itself in localStorage.
-const CACHE = 'xert-companion-v18';
+const CACHE = 'xert-companion-v19';
 const SHELL = ['./', './index.html', './callback/', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {

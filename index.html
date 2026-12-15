@@ -470,7 +470,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </div>
         <h3 id="woTitle" class="wo-title">—</h3>
         <p id="woDesc" class="wo-desc"></p>
-        <button id="backToWotd" class="back hidden" onclick="selectWorkout(null)">← Back to workout of the day</button>
+        <button id="backToWotd" class="back hidden" onclick="selectWorkout(null)">← Back to today</button>
         <div class="kpis">
           <div class="kpi" data-k="navy"><span class="kl">Duration</span><span id="woDur" class="kv" style="font-size:1.3rem">—</span></div>
           <div class="kpi" data-k="orange"><span class="kl">Target</span><span id="woXss" class="kv" style="font-size:1.3rem">—</span></div>
@@ -600,7 +600,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 18</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 19</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1301,7 +1301,7 @@ function activeWorkout(m) { return state.selected?.ref || m.wotd; }
 function renderWorkout(m) {
   const wo = activeWorkout(m);
   const isWotd = !state.selected;
-  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? 'From calendar' : 'Alternative preview');
+  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Alternative preview');
   $('backToWotd').classList.toggle('hidden', isWotd);
   const detail = wo?.path ? readWorkoutSegments(m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath]) : null;
   if (!wo) {
@@ -1346,12 +1346,13 @@ function renderWorkout(m) {
   list.querySelectorAll('button').forEach(b => b.onclick = () => { const s = m.suggestions[+b.dataset.i]; selectWorkout(s.path, s, 'suggestion'); });
 }
 
-async function selectWorkout(path, ref = null, source = 'suggestion') {
+async function selectWorkout(path, ref = null, source = 'suggestion', force = false) {
   const m = state.model;
-  if (!path && !ref || (m.wotd && path && path === m.wotd.path)) state.selected = null;
+  if (!path && !ref || (!force && m.wotd && path && path === m.wotd.path)) state.selected = null;
   else state.selected = { path, ref, source };
   render();
-  if (path) { await ensureWorkoutDetail(path); render(); }
+  const real = ref?.path || (path && !String(path).startsWith('cal:') ? path : null);
+  if (real) { await ensureWorkoutDetail(real); render(); }
 }
 
 function zoneFor(w, sig) {
@@ -1462,7 +1463,7 @@ function renderCalendar(m) {
           <div class="n">${kind}${esc(it.name)}</div>
           <div class="m">${meta}</div>
           ${it.notes ? `<div class="note">${esc(it.notes)}</div>` : ''}
-        </div>${canLoad ? `<button class="load" data-ci="${idx}">Load</button>` : ''}${it.kind === 'completed' ? `<button class="detail-btn" data-ri="${idx}" data-iso="${d.date}">Details</button>` : ''}</div>`;
+        </div>${canLoad ? `<button class="load" data-ci="${idx}" data-iso="${d.date}">Load</button>` : ''}${it.kind === 'completed' ? `<button class="detail-btn" data-ri="${idx}" data-iso="${d.date}">Details</button>` : ''}</div>`;
     }).join('');
     const empty = !shown.length ? `<div class="nothing">${off < 0 ? 'Rest day, no activity recorded' : off === 0 ? 'Nothing planned today' : (target?.total ? 'Open day, XSS target only' : 'Rest day')}</div>` : '';
 
@@ -1488,8 +1489,11 @@ function renderCalendar(m) {
   });
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
-    switchTab('home'); window.scrollTo({ top: 0, behavior: 'smooth' });
-    selectWorkout(it.path, { path: it.path, name: it.name, description: it.notes, durationSec: it.durationSec, xss: it.xss, type: 'Planned' }, 'calendar');
+    const day = b.dataset.iso || null;
+    switchTab('home');
+    selectWorkout(it.path || `cal:${day}:${it.name}`, { path: it.path, name: it.name, description: it.notes, durationSec: it.durationSec, xss: it.xss, type: 'Planned', date: day }, 'calendar', true);
+    // bring the workout card into view (on phone it sits below the status card)
+    requestAnimationFrame(() => { const card = $('woTitle').closest('.card'); const top = card.getBoundingClientRect().top + scrollY - 12; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); });
   });
 }
 
