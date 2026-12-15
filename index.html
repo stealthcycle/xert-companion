@@ -152,7 +152,8 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 
 /* Signature tiles */
 .sig-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
-.sig-grid .kpi.big { grid-column: 1 / -1; display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; flex-wrap: wrap; }
+.sig-grid .kpi { text-align: center; }
+.sig-grid .kpi.big { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .1rem; }
 .sig-grid .kpi.big .kv { font-size: 2.4rem; }
 .preview-tag { font-size: .75rem; font-weight: 700; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); padding: .1rem .5rem; border-radius: 999px; }
 
@@ -609,7 +610,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 21</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 22</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1493,11 +1494,17 @@ function renderCalendar(m) {
 
     let table = '';
     const head = `<div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>`;
-    if (off < 0 && d.completed.length) table = head + xrow('Actual', sumXss(d.completed));
+    if (off < 0 && (d.completed.length || target?.total > 0)) {
+      // Target split: the day's target if Xert gave Low/High/Peak, else the planned workouts
+      const tgt = target?.low != null ? target : d.planned.length ? sumXss(d.planned) : target;
+      const act = d.completed.length ? sumXss(d.completed) : xssZero();
+      table = head + (tgt?.total > 0 ? xrow('Target', tgt, 'c-mu') : '') + xrow('Actual', act, act.total >= (tgt?.total || 0) * 0.9 ? 'c-gr' : 'c-or');
+    }
     else if (off === 0) table = head + xrow('Done', m.xss.completed || sumXss(d.completed) || xssZero(), 'c-gr') + xrow('Remaining', m.xss.remaining, 'c-or');
     else if (off > 0 && (d.planned.length || target?.total)) table = head + xrow('Forecast', d.planned.length ? sumXss(d.planned) : target);
 
-    const missed = off < 0 ? d.planned.filter(p => !d.completed.some(c => c.name === p.name)) : [];
+    // A planned session only counts as missed when nothing at all was ridden that day
+    const missed = off < 0 && !d.completed.length ? d.planned : [];
     const shown = off < 0 ? [...d.completed, ...missed] : off === 0 ? [...d.completed, ...d.planned.filter(p => !d.completed.some(c => c.name === p.name))] : d.planned;
     const sessions = shown.map(it => {
       const idx = state.calItems.push(it) - 1;
