@@ -1826,12 +1826,17 @@ function rideHtml(a, ref, hadPath) {
   const when = a?.start_date || a?.date || ref.iso;
   const whenTxt = when ? new Date(String(when).length <= 10 ? dateFromIso(when) : when).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...(String(when).length > 10 ? { hour: 'numeric', minute: '2-digit' } : {}) }) : '';
   const xss = normXss(s.xss) || ref.xss || null;
-  let bt = a ? btOf(a, a.summary) : (ref.breakthrough ? 'bt' : ref.nearBreakthrough ? 'near' : null);
+  // Xert's activity record may not carry the flag; fall back to the calendar/history verdict
+  let bt = (a ? btOf(a, a.summary) : null) || (ref.breakthrough ? 'bt' : ref.nearBreakthrough ? 'near' : null);
+  // How close power came to MPA: within ~6% (min 15 W) without a breakthrough counts as near
+  const gap = mpaGap(a);
+  if (!bt && gap && gap.gap <= Math.max(15, gap.mpa * 0.06)) bt = 'near';
   const stats = [];
   for (const [label, get, fmt, keys] of RIDE_FIELDS) {
     const v = get(s); keys.forEach(k => used.add(k));
     if (v != null && v !== '' && fmt(v) != null) stats.push(`<div class="rstat"><span>${label}</span><b>${fmt(v)}</b></div>`);
   }
+  if (gap) stats.push(`<div class="rstat"><span>Closest to MPA</span><b>${gap.gap <= 0 ? 'Reached' : fx(gap.gap) + ' W'}${gap.t != null ? ` <small class="c-dim" style="font-weight:600">at ${fmtDur(gap.t)}</small>` : ''}</b></div>`);
   if (!stats.length && ref.durationSec) stats.push(`<div class="rstat"><span>Duration</span><b>${fmtDur(ref.durationSec)}</b></div>`);
   const extra = Object.entries(s).filter(([k, v]) => !used.has(k) && v != null && typeof v !== 'object').slice(0, 30);
   for (const k of ['breakthrough', 'near_breakthrough']) if (s[k] != null) extra.unshift([k, typeof s[k] === 'object' ? JSON.stringify(s[k]) : String(s[k])]);
@@ -1873,6 +1878,18 @@ function readStreams(a) {
   const res = num(a?.resolution) || 5;
   if (!time?.some(v => v != null)) time = power.map((_, i) => i * res);
   return { power, mpa: mpa?.some(v => v != null) ? mpa : null, time };
+}
+
+function mpaGap(a) {
+  const st = readStreams(a); if (!st?.mpa) return null;
+  let best = null;
+  for (let i = 0; i < st.power.length; i++) {
+    const p = st.power[i], m = st.mpa[i];
+    if (p == null || m == null || m <= 0) continue;
+    const g = m - p;
+    if (!best || g < best.gap) best = { gap: g, mpa: m, power: p, t: st.time[i] };
+  }
+  return best;
 }
 
 function drawRidePower(el, a) {
