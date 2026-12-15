@@ -1,7 +1,7 @@
 // Xert Companion service worker: keeps the app shell available offline.
 // Only same-origin files are cached. Xert API calls are never touched;
 // your last synced data is kept by the app itself in localStorage.
-const CACHE = 'xert-companion-v23';
+const CACHE = 'xert-companion-v24';
 const SHELL = ['./', './index.html', './callback/', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 
 self.addEventListener('install', e => {
@@ -17,6 +17,8 @@ self.addEventListener('fetch', e => {
   e.respondWith(
     // no-cache: always revalidate with GitHub Pages instead of using a stale HTTP-cached copy
     fetch(url.href, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
+      // e.g. /callback -> /callback/: a followed redirect can't answer a navigation, so hand the browser the redirect
+      if (res.redirected) return Response.redirect(res.url, 302);
       if (res.ok && !url.search) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(r => r || (e.request.mode === 'navigate' ? caches.match('./index.html') : undefined)))
