@@ -245,6 +245,16 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .b-past { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
 .b-future { background: color-mix(in srgb, var(--cyan) 14%, var(--card)); color: var(--cyan); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
+:root { --gold: #C99A06; --gold-ink: #8A6A00; --silver: #9AA3B2; --silver-ink: #566173; --bronze: #B86B32; --bronze-ink: #8E4C1C; }
+.dark { --gold-ink: #F2C230; --silver-ink: #C9D1DE; --bronze-ink: #E0965E; }
+.b-gold { background: color-mix(in srgb, var(--gold) 18%, var(--card)); color: var(--gold-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 55%, transparent); }
+.b-silver { background: color-mix(in srgb, var(--silver) 20%, var(--card)); color: var(--silver-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--silver) 60%, transparent); }
+.b-bronze { background: color-mix(in srgb, var(--bronze) 16%, var(--card)); color: var(--bronze-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--bronze) 55%, transparent); }
+.medal { display: inline-block; width: .85em; height: .85em; border-radius: 50%; margin-right: .35em; vertical-align: -.08em; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18), 0 0 0 1.5px var(--card); }
+.m-gold { background: radial-gradient(circle at 35% 30%, #FFE58A, #C99A06 70%); }
+.m-silver { background: radial-gradient(circle at 35% 30%, #FFFFFF, #9AA3B2 70%); }
+.m-bronze { background: radial-gradient(circle at 35% 30%, #F3B98A, #B86B32 70%); }
+.m-txt-gold { color: var(--gold-ink); } .m-txt-silver { color: var(--silver-ink); } .m-txt-bronze { color: var(--bronze-ink); }
 .b-near { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .xtable { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .55rem .8rem; font-size: .9rem; }
 .day:not(.past):not(.today) .xtable, .day.today .xtable { background: var(--card); }
@@ -617,7 +627,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 24</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 25</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -890,6 +900,31 @@ function btStatus(v) {
   }
   return null;
 }
+function medalOf(v) {
+  if (v == null) return null;
+  if (typeof v === 'string') { const m = v.toLowerCase().match(/gold|silver|bronze/); return m ? m[0] : null; }
+  if (typeof v === 'number') return ({ 1: 'gold', 2: 'silver', 3: 'bronze' })[v] || null;
+  if (typeof v === 'object') return medalOf(v.medal ?? v.level ?? v.type ?? null);
+  return null;
+}
+function readMedals(raw) {
+  const list = Array.isArray(raw) ? raw : arr(raw?.breakthroughs || raw?.data || raw?.items);
+  const byPath = new Map(), byDate = new Map();
+  for (const b of list) {
+    const md = medalOf(b?.medal ?? b);
+    if (!md) continue;
+    if (b.path) byPath.set(String(b.path), md);
+    const d = String(b.start_date || b.date || '').slice(0, 10);
+    if (d) byDate.set(d, md);
+  }
+  return { byPath, byDate };
+}
+const MEDAL_RANK = { gold: 3, silver: 2, bronze: 1 };
+function btBadge(medal, style = '') {
+  const md = MEDAL_RANK[medal] ? medal : null;
+  return `<span class="badge b-bt${md ? ' b-' + md : ''}"${style ? ` style="${style}"` : ''}>${md ? `<i class="medal m-${md}" aria-hidden="true"></i>${md[0].toUpperCase() + md.slice(1)} breakthrough` : '⚡ Breakthrough'}</span>`;
+}
+
 function btOf(...objs) {
   let near = false;
   for (const o of objs) {
@@ -911,7 +946,7 @@ function readCalendarItem(it, kind) {
     xss: normXss(it.xss ?? summary.xss ?? it.target),
     path: it.path || null,
     notes: it.description || it.notes || '',
-    breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near',
+    breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near', medal: medalOf(it.medal ?? it.breakthrough ?? summary.medal ?? summary.breakthrough),
   };
 }
 
@@ -972,9 +1007,12 @@ function buildModel(raw) {
   let calendar = readCalendar(raw.calendar);
   if (!calendar && (raw.activities || raw.targetsRange)) calendar = calendarFromActivities(raw.activities, raw.targetsRange);
   const history = readHistory(raw.history);
+  const medals = readMedals(raw.breakthroughs);
+  if (history) for (const p of history) { const md = (p.path && medals.byPath.get(String(p.path))) || medals.byDate.get(p.iso); if (md) { p.medal = md; if (!p.near) p.bt = true; } }
+  if (calendar) for (const d of calendar) for (const c of d.completed) { const md = (c.path && medals.byPath.get(String(c.path))); if (md) { c.medal = md; c.breakthrough = true; c.nearBreakthrough = false; } }
   if (calendar && history) {
     const byPath = new Map(history.filter(p => p.path).map(p => [p.path, p]));
-    for (const d of calendar) for (const c of d.completed) { const h = c.path && byPath.get(c.path); if (h) { c.breakthrough = h.bt; c.nearBreakthrough = !h.bt && (h.near || c.nearBreakthrough); } }
+    for (const d of calendar) for (const c of d.completed) { const h = c.path && byPath.get(c.path); if (h) { c.breakthrough = h.bt; c.nearBreakthrough = !h.bt && (h.near || c.nearBreakthrough); c.medal ||= h.medal; } }
   }
 
   // No workout of the day: fall back to what Xert assigned on today's calendar (e.g. an XMB Endurance Ride)
@@ -1000,7 +1038,7 @@ function buildModel(raw) {
     xss: { daily, completed, remaining },
     wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
-    history,
+    history, medals,
   };
 }
 
@@ -1046,6 +1084,9 @@ async function syncLive() {
       api('fitness/history', `/oauth/v2/fitness/history?from=${isoLocal(-365)}&to=${today}&kind=completed&fields=signature,training_load,recovery_load,form`, { optional: true }),
     ]);
     Object.assign(raw, { user, status, today: td, targets, calendar: mergeCalendars(calA, calB), history });
+    // Medals (gold / silver / bronze) come from the breakthroughs list; 400 days max per call
+    raw.breakthroughs = await api('fitness/breakthroughs', `/oauth/v2/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true })
+      || await api('fitness/breakthroughs (v1 path)', `/oauth/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true });
     if (!user && !status && !td && !targets) {
       const firstErr = Object.values(state.diag).find(d => d.error);
       throw new Error(firstErr?.error || 'No data returned');
@@ -1506,7 +1547,7 @@ function renderCalendar(m) {
     const off = dayDiff(d.date), dt = dateFromIso(d.date);
     const cls = off < 0 ? 'past' : off === 0 ? 'today' : 'future';
     const badge = off === 0 ? '<span class="badge b-today">Today</span>' : off < 0 ? '<span class="badge b-past">Past</span>' : '<span class="badge b-future">Planned</span>';
-    const bt = d.completed.some(c => c.breakthrough) ? '<span class="badge b-bt">⚡ Breakthrough</span>' : d.completed.some(c => c.nearBreakthrough) ? '<span class="badge b-near">Near breakthrough</span>' : '';
+    const bt = d.completed.some(c => c.breakthrough) ? btBadge(d.completed.filter(c => c.breakthrough).map(c => c.medal).sort((a, b) => (MEDAL_RANK[b] || 0) - (MEDAL_RANK[a] || 0))[0]) : d.completed.some(c => c.nearBreakthrough) ? '<span class="badge b-near">Near breakthrough</span>' : '';
     const target = off === 0 ? (m.xss.daily || d.target) : d.target;
 
     let table = '';
@@ -1555,7 +1596,7 @@ function renderCalendar(m) {
     + (futureDays.length ? sep('s-future', 'Coming up') + futureDays.map(dayHtml).join('') : '');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
-    openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough });
+    openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough, medal: it.medal });
   });
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
@@ -1906,7 +1947,7 @@ function readHistory(raw) {
     const t = p.date ? new Date(p.date).getTime() : NaN;
     return {
       t: isNaN(t) ? dateFromIso(iso).getTime() : t, iso, name: p.name || 'Activity', path: p.path || null,
-      planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', type: p.activity_type || null,
+      planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', medal: medalOf(p.medal ?? p.breakthrough), type: p.activity_type || null,
       tp: sig.tp, hie: sig.hie, pp: sig.pp, ltp: sig.ltp,
       tl: normXss(p.training_load)?.total ?? null, rl: normXss(p.recovery_load)?.total ?? null, form: num(p.form),
     };
@@ -1975,10 +2016,10 @@ function renderTrends(m) {
   const bts = hist.map((p, i) => ({ p, prev: hist.slice(0, i).reverse().find(q => q.tp != null) })).filter(o => o.p.bt && o.p.t >= t0).reverse();
   btBox.innerHTML = bts.length ? bts.map(({ p, prev }, i) => `
     <button class="item" data-bi="${i}">
-      <span style="min-width:0"><span class="n">⚡ ${esc(p.name)}</span>
-      <span class="m">${fmtD(p.t)} · TP ${fx(p.tp)} ${deltaHtml(p.tp, prev?.tp, '')} · HIE ${round(p.hie, 1) ?? '—'} ${deltaHtml(p.hie, prev?.hie, '', 1)} · PP ${fx(p.pp)} ${deltaHtml(p.pp, prev?.pp, '')}</span></span>
+      <span style="min-width:0"><span class="n">${p.medal ? `<i class="medal m-${p.medal}" title="${p.medal}"></i>` : '⚡ '}${esc(p.name)}</span>
+      <span class="m">${p.medal ? `<b class="m-txt-${p.medal}">${p.medal[0].toUpperCase() + p.medal.slice(1)}</b> · ` : ''}${fmtD(p.t)} · TP ${fx(p.tp)} ${deltaHtml(p.tp, prev?.tp, '')} · HIE ${round(p.hie, 1) ?? '—'} ${deltaHtml(p.hie, prev?.hie, '', 1)} · PP ${fx(p.pp)} ${deltaHtml(p.pp, prev?.pp, '')}</span></span>
       <span class="c-dim">›</span></button>`).join('') : `<div class="empty">No breakthroughs in the last ${label}.</div>`;
-  btBox.querySelectorAll('button').forEach(b => b.onclick = () => { const p = bts[+b.dataset.bi].p; openRide({ path: p.path, name: p.name, iso: p.iso }); });
+  btBox.querySelectorAll('button').forEach(b => b.onclick = () => { const p = bts[+b.dataset.bi].p; openRide({ path: p.path, name: p.name, iso: p.iso, breakthrough: true, medal: p.medal }); });
 }
 function setTrendDays(d) { state.trendDays = d; renderTrends(state.model); }
 
@@ -2071,7 +2112,7 @@ function rideHtml(a, ref, hadPath) {
 
   return `<div class="sheet-h"><div style="min-width:0"><div class="eyebrow">${esc(a?.activity_type || 'Ride')} · ${esc(whenTxt)}</div>
       <h3 class="wo-title" style="margin:4px 0 0">${esc(name)}</h3>
-      ${bt === 'bt' ? '<span class="badge b-bt" style="margin:6px 0 0">⚡ Breakthrough</span>' : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
+      ${bt === 'bt' ? btBadge(medalOf(a?.medal ?? a?.breakthrough ?? a?.summary?.breakthrough) || ref.medal || (ref.path && state.model?.medals?.byPath.get(String(ref.path))) || state.model?.history?.find(p => p.path === ref.path)?.medal, 'margin:6px 0 0') : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
     <button class="close-btn" onclick="closeSheet()">Close</button></div>
     ${!a && state.mode === 'live' ? `<div class="reason" style="margin-top:0">${hadPath ? 'Xert did not return details for this ride.' : 'This calendar entry has no linked activity in Xert.'} Showing what the calendar knows.</div>` : ''}
     ${xss ? `<div class="xtable" style="margin-top:12px"><div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>${xrow('XSS', xss)}</div>` : ''}
@@ -2148,7 +2189,7 @@ function demoHistory(pastActs) {
     tl = Math.max(20, tl); rl = Math.max(5, rl);
     if (ride) pts.push({
       date: `${isoLocal(o)}T07:00:00`, path: real ? real.path : `demo-hist${o}`, name: real ? real.name : names[Math.floor(r() * names.length)], activity_type: 'Cycling',
-      planned: false, breakthrough: btDays.has(o) || !!real?.breakthrough,
+      planned: false, breakthrough: btDays.has(o) || !!real?.breakthrough, ...(btDays.has(o) || real?.breakthrough ? { medal: ['gold', 'silver', 'bronze'][Math.abs(o) % 3] } : {}),
       signature: { tp: Math.round(tp), hie: +hie.toFixed(1), pp: Math.round(pp), ltp: Math.round(tp * 0.79) },
       training_load: { total: Math.round(tl) }, recovery_load: { total: Math.round(rl) }, form: +(tl - rl).toFixed(1),
     });
