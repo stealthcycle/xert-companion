@@ -220,6 +220,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .b-past { background: var(--line); color: var(--ink2); }
 .b-future { background: color-mix(in srgb, var(--low) 14%, var(--card)); color: var(--low); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
+.b-near { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
 .xtable { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: .55rem .8rem; font-size: .9rem; }
 .day:not(.past):not(.today) .xtable, .day.today .xtable { background: var(--card); }
 .day.past .xtable { background: var(--card); }
@@ -832,6 +833,37 @@ function readTargets(t) {
   return { daily: normXss(d.daily), completed: normXss(d.completed), remaining: normXss(d.remaining), freshnessFeedback: t.freshness_feedback ?? d.freshness_feedback ?? null };
 }
 
+// Breakthrough flag as Xert may send it: boolean, number, medal string, or an object such as
+// {occurred, medal, near}. Returns 'bt', 'near' or null. Unknown shapes count as no breakthrough.
+function btStatus(v) {
+  if (v == null || v === false || v === '') return null;
+  if (v === true) return 'bt';
+  if (typeof v === 'number') return v >= 1 ? 'bt' : null;
+  if (typeof v === 'string') {
+    const t = v.trim().toLowerCase();
+    if (/near|almost|close/.test(t)) return 'near';
+    if (/^(false|no|none|null|0|n\/a)$/.test(t)) return null;
+    return /^(true|yes|1|gold|silver|bronze|breakthrough)$/.test(t) ? 'bt' : null;
+  }
+  if (Array.isArray(v)) return v.length ? btStatus(v[0]) : null;
+  if (typeof v === 'object') {
+    for (const k of ['occurred', 'is_breakthrough', 'breakthrough', 'status', 'happened', 'value']) if (k in v) { const r = btStatus(v[k]); if (r) return r; if (v[k] === false) return v.near || v.near_breakthrough ? 'near' : null; }
+    if (v.medal != null) return btStatus(v.medal);
+    if (v.near || v.near_breakthrough) return 'near';
+  }
+  return null;
+}
+function btOf(...objs) {
+  let near = false;
+  for (const o of objs) {
+    if (!o || typeof o !== 'object') continue;
+    const r = btStatus(o.breakthrough);
+    if (r === 'bt') return 'bt';
+    if (r === 'near' || btStatus(o.near_breakthrough) || o.near_breakthrough === true) near = true;
+  }
+  return near ? 'near' : null;
+}
+
 function readCalendarItem(it, kind) {
   if (!it || typeof it !== 'object') return null;
   const summary = it.summary || {};
@@ -842,7 +874,7 @@ function readCalendarItem(it, kind) {
     xss: normXss(it.xss ?? summary.xss ?? it.target),
     path: it.path || null,
     notes: it.description || it.notes || '',
-    breakthrough: !!(it.breakthrough || summary.breakthrough),
+    breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near',
   };
 }
 
@@ -902,6 +934,11 @@ function buildModel(raw) {
 
   let calendar = readCalendar(raw.calendar);
   if (!calendar && (raw.activities || raw.targetsRange)) calendar = calendarFromActivities(raw.activities, raw.targetsRange);
+  const history = readHistory(raw.history);
+  if (calendar && history) {
+    const byPath = new Map(history.filter(p => p.path).map(p => [p.path, p]));
+    for (const d of calendar) for (const c of d.completed) { const h = c.path && byPath.get(c.path); if (h) { c.breakthrough = h.bt; c.nearBreakthrough = !h.bt && (h.near || c.nearBreakthrough); } }
+  }
 
   // No workout of the day: fall back to what Xert assigned on today's calendar (e.g. an XMB Endurance Ride)
   let todayWo = wotd;
@@ -926,7 +963,7 @@ function buildModel(raw) {
     xss: { daily, completed, remaining },
     wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
-    history: readHistory(raw.history),
+    history,
   };
 }
 
@@ -1385,7 +1422,7 @@ function renderCalendar(m) {
     const off = dayDiff(d.date), dt = dateFromIso(d.date);
     const cls = off < 0 ? 'past' : off === 0 ? 'today' : 'future';
     const badge = off === 0 ? '<span class="badge b-today">Today</span>' : off < 0 ? '<span class="badge b-past">Past</span>' : '<span class="badge b-future">Planned</span>';
-    const bt = d.completed.some(c => c.breakthrough) ? '<span class="badge b-bt">⚡ Breakthrough</span>' : '';
+    const bt = d.completed.some(c => c.breakthrough) ? '<span class="badge b-bt">⚡ Breakthrough</span>' : d.completed.some(c => c.nearBreakthrough) ? '<span class="badge b-near">Near breakthrough</span>' : '';
     const target = off === 0 ? (m.xss.daily || d.target) : d.target;
 
     let table = '';
@@ -1427,7 +1464,7 @@ function renderCalendar(m) {
       ${state.showPast ? `<div class="past-days">${pastDays.map(dayHtml).join('')}</div>` : ''}` : '') + restDays.map(dayHtml).join('');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
-    openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough });
+    openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough });
   });
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
@@ -1651,11 +1688,16 @@ function readHistory(raw) {
     const t = p.date ? new Date(p.date).getTime() : NaN;
     return {
       t: isNaN(t) ? dateFromIso(iso).getTime() : t, iso, name: p.name || 'Activity', path: p.path || null,
-      planned: !!p.planned, bt: !!p.breakthrough, type: p.activity_type || null,
+      planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', type: p.activity_type || null,
       tp: sig.tp, hie: sig.hie, pp: sig.pp, ltp: sig.ltp,
       tl: normXss(p.training_load)?.total ?? null, rl: normXss(p.recovery_load)?.total ?? null, form: num(p.form),
     };
   }).filter(p => p.iso && !p.planned).sort((a, b) => a.t - b.t);
+  let prev = null;
+  for (const p of out) {
+    if (p.bt && prev && p.tp != null && !['tp', 'hie', 'pp'].some(k => p[k] != null && prev[k] != null && p[k] > prev[k] + 0.05)) { p.bt = false; p.near = true; }
+    if (p.tp != null) prev = p;
+  }
   return out.length ? out : null;
 }
 
@@ -1784,7 +1826,7 @@ function rideHtml(a, ref, hadPath) {
   const when = a?.start_date || a?.date || ref.iso;
   const whenTxt = when ? new Date(String(when).length <= 10 ? dateFromIso(when) : when).toLocaleString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', ...(String(when).length > 10 ? { hour: 'numeric', minute: '2-digit' } : {}) }) : '';
   const xss = normXss(s.xss) || ref.xss || null;
-  const bt = !!(s.breakthrough || ref.breakthrough);
+  let bt = a ? btOf(a, a.summary) : (ref.breakthrough ? 'bt' : ref.nearBreakthrough ? 'near' : null);
   const stats = [];
   for (const [label, get, fmt, keys] of RIDE_FIELDS) {
     const v = get(s); keys.forEach(k => used.add(k));
@@ -1792,8 +1834,13 @@ function rideHtml(a, ref, hadPath) {
   }
   if (!stats.length && ref.durationSec) stats.push(`<div class="rstat"><span>Duration</span><b>${fmtDur(ref.durationSec)}</b></div>`);
   const extra = Object.entries(s).filter(([k, v]) => !used.has(k) && v != null && typeof v !== 'object').slice(0, 30);
+  for (const k of ['breakthrough', 'near_breakthrough']) if (s[k] != null) extra.unshift([k, typeof s[k] === 'object' ? JSON.stringify(s[k]) : String(s[k])]);
 
   const after = readSignature({ signature: a?.sig || a?.signature }), before = readSignature({ signature: a?.prev_sig });
+  // A real breakthrough raises the signature; if Xert gives both and nothing went up, it was not one
+  if (bt === 'bt' && after.tp != null && before.tp != null && !['tp', 'hie', 'pp'].some(k => after[k] != null && before[k] != null && after[k] > before[k] + 0.05)) bt = 'near';
+  if (bt == null && ref.nearBreakthrough) bt = 'near';
+  if (a && ref.breakthrough === false && bt === 'bt' && state.model?.history?.some(p => p.path === ref.path)) bt = 'near';
   const sigRows = (after.tp != null && before.tp != null) ? [['TP', 'tp', 'W', 0], ['HIE', 'hie', 'kJ', 1], ['PP', 'pp', 'W', 0], ['LTP', 'ltp', 'W', 0]]
     .filter(([, k]) => after[k] != null).map(([l, k, u, d]) => `<tr><td>${l}</td><td>${before[k] == null ? '—' : round(before[k], d)}</td><td>${round(after[k], d)} ${u}</td><td>${deltaHtml(after[k], before[k], '', d)}</td></tr>`).join('') : '';
   const hasStreams = !!readStreams(a);
@@ -1801,7 +1848,7 @@ function rideHtml(a, ref, hadPath) {
 
   return `<div class="sheet-h"><div style="min-width:0"><div class="eyebrow">${esc(a?.activity_type || 'Ride')} · ${esc(whenTxt)}</div>
       <h3 class="wo-title" style="margin:4px 0 0">${esc(name)}</h3>
-      ${bt ? '<span class="badge b-bt" style="margin:6px 0 0">⚡ Breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
+      ${bt === 'bt' ? '<span class="badge b-bt" style="margin:6px 0 0">⚡ Breakthrough</span>' : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
     <button class="close-btn" onclick="closeSheet()">Close</button></div>
     ${!a && state.mode === 'live' ? `<div class="reason" style="margin-top:0">${hadPath ? 'Xert did not return details for this ride.' : 'This calendar entry has no linked activity in Xert.'} Showing what the calendar knows.</div>` : ''}
     ${xss ? `<div class="xtable" style="margin-top:12px"><div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>${xrow('XSS', xss)}</div>` : ''}
