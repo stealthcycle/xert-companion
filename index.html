@@ -165,6 +165,15 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .chart { background: var(--sub); border: 1px solid var(--line); border-radius: 16px; padding: .75rem; margin-top: .75rem; }
 .chart > .row { font-size: .85rem; color: var(--muted); padding: 0 .15rem .35rem; font-weight: 600; }
 .chart > div > svg { width: 100%; height: 7.5rem; display: block; overflow: visible; }
+.buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .35rem 0 .1rem; }
+.bkt { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; min-width: 0; }
+.bkt svg { width: 100%; max-width: 5.2rem; height: auto !important; overflow: visible; margin-bottom: .25rem; }
+.bkt b { font-size: .9rem; font-weight: 700; }
+.bkt .bv { font-size: 1.05rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+.bkt .bv small { font-size: .7rem; color: var(--muted); font-weight: 600; }
+.bkt .bb { font-size: .72rem; color: var(--muted); font-weight: 500; }
+.bkt.off { opacity: .55; }
+.bk-note { font-size: .8rem; color: var(--muted); text-align: center; margin-top: .6rem; }
 .chart rect.seg { cursor: pointer; transition: filter .15s; }
 .chart rect.seg:hover { filter: brightness(1.15); }
 .empty { font-size: .9rem; color: var(--muted); text-align: center; padding: 1.25rem .5rem; }
@@ -478,7 +487,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </div>
         <div class="mix"><span class="c-mu" style="font-weight:600">Strain mix</span><span><b id="woLow" class="c-low">—</b><b id="woHigh" class="c-high"></b><b id="woPeak" class="c-peak"></b></span></div>
         <div class="chart">
-          <div class="row"><span>Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap a bar for details</span></div>
+          <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap a bar for details</span></div>
           <div id="chartBox"></div>
         </div>
         <button id="markBtn" class="btn btn-green btn-block hidden" style="margin-top:.9rem" onclick="toggleDemoComplete()"></button>
@@ -600,7 +609,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 19</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 20</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1362,11 +1371,47 @@ function zoneFor(w, sig) {
   return 'peak';
 }
 
+// Free ride / Xert Magic Buckets: one bucket per strain type, filled by what is done so far today
+function bucketsHtml(target, done, sig) {
+  const kinds = [
+    ['low', 'Low', '#0891B2', sig?.ltp ? `under ${fx(sig.ltp)} W` : 'easy aerobic'],
+    ['high', 'High', '#E8590C', sig?.ltp && sig?.tp ? `${fx(sig.ltp)}–${fx(sig.tp)} W` : 'threshold'],
+    ['peak', 'Peak', '#7A4FD6', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
+  ];
+  const W = 64, H = 78, top = 6, bot = 74, inset = 7; // bucket: wider at the rim, narrower at the base
+  const cells = kinds.map(([k, label, col, band]) => {
+    const t = num(target[k]) || 0, d = Math.max(0, num(done?.[k]) || 0);
+    const on = t > 0.5, frac = on ? Math.min(1, d / t) : 0, full = on && d >= t - 0.5;
+    const y = bot - frac * (bot - top);
+    const xAt = yy => inset * (yy - top) / (bot - top); // side slant at height yy
+    const shape = `M2 ${top} L${W - 2} ${top} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z`;
+    const fill = frac > 0 ? `<path d="M${2 + xAt(y)} ${y} L${W - 2 - xAt(y)} ${y} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z" fill="${col}" opacity=".85"/>` : '';
+    const tint = on ? `<path d="${shape}" fill="${col}" opacity=".10"/>` : '';
+    return `<div class="bkt${on ? '' : ' off'}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${fx(d)} of ${fx(t)} XSS` : 'none needed'}">
+        ${tint}${fill}<path d="${shape}" fill="none" stroke="${on ? col : 'var(--line2)'}" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M-2 ${top} L${W + 2} ${top}" stroke="${on ? col : 'var(--line2)'}" stroke-width="3.5" stroke-linecap="round"/>
+        ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+      </svg>
+      <b style="color:${on ? col : 'var(--muted)'}">${label}</b>
+      <span class="bv">${on ? (done ? `${fx(Math.min(d, t))} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
+      <span class="bb">${on ? esc(band) : 'not needed'}</span></div>`;
+  }).join('');
+  return `<div class="buckets">${cells}</div><p class="bk-note">No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}</p>`;
+}
+
 function renderChart(detail, sig, wo) {
   const box = $('chartBox');
   $('chartReadout').textContent = 'Tap a bar for details';
+  $('chartLabel').textContent = 'Interval profile';
   if (!detail) {
     const daily = state.model?.xss?.daily;
+    const target = wo?.xss || (!wo ? daily : null);
+    if (target?.total > 0 && (!wo || isXmb(wo) || !wo.path)) {
+      $('chartReadout').textContent = 'Fill the buckets'; $('chartLabel').textContent = 'Magic Buckets';
+      box.innerHTML = bucketsHtml(target, state.selected ? null : state.model?.xss?.completed, sig);
+      return;
+    }
     box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
     return;
   }
