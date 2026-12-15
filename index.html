@@ -1520,8 +1520,17 @@ async function apiPost(label, path, form = {}) {
   state.diag[label] = rec;
   const key = form.preview_id ? 'adapt-' + form.preview_id : 'adapt-' + randomStr(16);
   try {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      const res = await fetch(cfg().apiBase + path, { method: 'POST', headers: { Authorization: `Bearer ${await accessToken()}`, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded', 'Idempotency-Key': key }, body: new URLSearchParams(form) });
+    let withKey = true;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const headers = { Authorization: `Bearer ${await accessToken()}`, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' };
+      if (withKey) headers['Idempotency-Key'] = key;
+      let res;
+      try { res = await fetch(cfg().apiBase + path, { method: 'POST', headers, body: new URLSearchParams(form) }); }
+      catch (netErr) {
+        // Browser blocked the call (CORS preflight). Xert may not allow the Idempotency-Key header cross-origin: retry without it once.
+        if (withKey) { withKey = false; rec.note = 'retried without Idempotency-Key'; continue; }
+        throw Object.assign(new Error(netErr.message), { network: true });
+      }
       rec.status = res.status;
       const text = await res.text();
       try { rec.body = text ? JSON.parse(text) : null; } catch { rec.body = text; }
@@ -1615,6 +1624,12 @@ async function applyAdapt() {
 function adaptError(e) {
   if (e.status === 403 || e.code === 'insufficient_scope') {
     adaptShell(`<p class="sub" style="margin-top:.6rem">Xert says the app isn't allowed to change your plan yet. Allow <b>plan:write</b> by signing in once more.</p><div class="adapt-actions"><button class="btn btn-primary" onclick="grantAdapt()">Allow and continue</button><button class="btn btn-soft" onclick="closeSheet()">Cancel</button></div>`);
+    return;
+  }
+  if (e.network) {
+    adaptShell(`<p class="sub" style="margin-top:.6rem">Your phone couldn't reach Xert's Adapt service from this app (${esc(e.message)}). Xert may not accept plan changes from web apps yet. Your plan is unchanged.</p>
+      <p class="sub" style="margin-top:.5rem">You can still adapt from Xert's own calendar.</p>
+      <div class="adapt-actions"><a class="btn btn-primary" href="https://www.xertonline.com/my-fitness" target="_blank" rel="noopener">Open Xert</a><button class="btn btn-soft" onclick="openAdapt()">Try again</button><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>`);
     return;
   }
   const d = e.body?.details || {};
