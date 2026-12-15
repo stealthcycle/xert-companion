@@ -721,7 +721,17 @@ async function handleRedirect() {
   const saved = JSON.parse(sessionStorage.getItem('xc_pkce') || 'null');
   sessionStorage.removeItem('xc_pkce');
   history.replaceState(null, '', appBasePath());
-  if (p.has('error')) { toast(`Xert sign-in failed: ${p.get('error_description') || p.get('error')}`, true); return true; }
+  if (p.has('error')) {
+    const err = p.get('error') || '', desc = p.get('error_description') || '';
+    if (/scope/i.test(err + ' ' + desc) && String(cfg().scopes).includes(ADAPT_SCOPE)) {
+      // The app's "What it may do" preset in Xert doesn't include plan:write: drop it so normal sign-in keeps working
+      const st = LS.get('cfg', {});
+      LS.set('cfg', { ...st, scopes: String(cfg().scopes).split(/\s+/).filter(x => x && x !== ADAPT_SCOPE).join(' ') });
+      sessionStorage.setItem('xc_adapt_denied', '1');
+      return true;
+    }
+    toast(`Xert sign-in failed: ${desc || err}`, true); return true;
+  }
   if (!saved || saved.state !== p.get('state')) { toast('Sign-in failed: the state check did not match. Please try again.', true); return true; }
   try {
     await tokenRequest({ grant_type: 'authorization_code', code: p.get('code'), redirect_uri: saved.redirect, code_verifier: saved.verifier });
@@ -1564,6 +1574,13 @@ function adaptSummaryHtml(r) {
 async function openAdapt() {
   if (state.mode === 'demo' || !LS.get('token')) {
     adaptShell(`<p class="sub" style="margin-top:.6rem">Adapt re-plans your Goal or Event forecast from today, like the Adapt button on Xert's calendar. Connect your Xert account to use it.</p><div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet();switchTab('settings')">Connect</button></div>`);
+    return;
+  }
+  if (sessionStorage.getItem('xc_adapt_denied')) {
+    sessionStorage.removeItem('xc_adapt_denied');
+    adaptShell(`<p class="sub" style="margin-top:.6rem">Your Xert app isn't allowed to change your plan yet, so Xert refused the extra permission. Your connection is unchanged.</p>
+      <ol class="sub" style="margin:.6rem 0 0 1.1rem;line-height:1.6"><li>Open <a href="https://www.xertonline.com/integrations/myapp" target="_blank" rel="noopener">Xert → Integrations → My App</a>.</li><li>In <b>My App Info</b>, change <b>What it may do</b> to a fuller option that includes plan changes (<b>plan:write</b>), and save.</li><li>Come back and tap <b>Try again</b>.</li></ol>
+      <div class="adapt-actions"><button class="btn btn-primary" onclick="grantAdapt()">Try again</button><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>`);
     return;
   }
   if (hasAdaptScope() === false) {
