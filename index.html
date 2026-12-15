@@ -103,6 +103,8 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .page.active { display: block; }
 .grid { display: grid; gap: 1.25rem; align-items: start; }
 .col { display: flex; flex-direction: column; gap: 1.25rem; }
+/* side-by-side columns: stretch the last card so both columns end on the same line */
+@media (min-width: 1024px) { .grid.two, .grid.wide-left { align-items: stretch; } .grid > .col > .card:last-child { flex: 1 1 auto; } }
 @media (min-width: 1024px) { .grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid.wide-left { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
 
 /* Cards */
@@ -225,9 +227,14 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .past-toggle:hover { border-color: var(--brand); }
 .day { border-radius: 18px; padding: .9rem 1rem; border: 1.5px solid var(--line); background: var(--card); }
 .day > * + * { margin-top: .6rem; }
-.day.past { background: var(--sub); }
-.day.today { border: 2px solid var(--brand); background: color-mix(in srgb, var(--brand) 6%, var(--card)); box-shadow: var(--shadow); }
-.day.future { border-style: dashed; border-color: color-mix(in srgb, var(--cyan) 45%, var(--line)); }
+.day.past { background: var(--sub); border-color: transparent; box-shadow: inset 4px 0 0 var(--line2); }
+.day.past .day-h .date { color: var(--ink2); }
+.day.today { border: 2px solid var(--brand); background: color-mix(in srgb, var(--brand) 7%, var(--card)); box-shadow: inset 5px 0 0 var(--brand), var(--shadow); }
+.day.future { border-style: dashed; border-color: color-mix(in srgb, var(--cyan) 55%, var(--line)); box-shadow: inset 4px 0 0 color-mix(in srgb, var(--cyan) 70%, transparent); }
+.cal-sep { display: flex; align-items: center; gap: .6rem; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .2rem .1rem -.1rem; }
+.cal-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.cal-sep.s-future { color: var(--cyan); }
+.cal-sep.s-future::after { background: color-mix(in srgb, var(--cyan) 35%, var(--line)); }
 .day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .75rem; }
 .day-h .date { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
 .day-h .wd { font-size: .95rem; color: var(--muted); margin-left: .4rem; font-weight: 500; }
@@ -235,7 +242,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .day-h .tgt b { color: var(--ink); }
 .badge { font-size: .72rem; font-weight: 800; padding: .12rem .55rem; border-radius: 999px; text-transform: uppercase; letter-spacing: .04em; margin-left: .45rem; white-space: nowrap; display: inline-block; vertical-align: .1em; }
 .b-today { background: var(--brand); color: #fff; }
-.b-past { background: var(--line); color: var(--ink2); }
+.b-past { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
 .b-future { background: color-mix(in srgb, var(--cyan) 14%, var(--card)); color: var(--cyan); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
 .b-near { background: var(--card); color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
@@ -610,7 +617,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 22</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 23</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1144,9 +1151,11 @@ function demoRaw() {
   const past = {
     '-14': act('Kinglake Hills Loop', 10800, X(142, 112, 24, 6), 'Long climbing ride with the club.'),
     '-13': act('Active Recovery Spin - 40', 2400, X(22, 22, 0, 0), 'Easy spin.'),
+    '-12': act('XMB Endurance Ride', 5460, X(104, 101, 3, 0), 'Magic Buckets ride: low bucket filled on the Beach Road loop.'),
     '-11': act('SMART - Over-Unders - 75', 4500, X(86, 66, 16, 4), 'Solid session, all intervals completed.'),
     '-10': act('Coffee Ride', 5400, X(58, 56, 2, 0), 'Social pace to Mordialloc.'),
     '-8': act('Saturday Bunch Ride', 9600, X(131, 104, 20, 7), 'Fast bunch, two sprint primes.'),
+    '-6': act('XMB Mixed Ride', 4800, X(92, 72, 15, 5), 'Magic Buckets: filled all three buckets with hill repeats.'),
     '-7': act('Yarra Boulevard Endurance', 7200, X(84, 80, 4, 0), 'Steady zone 2.'),
     '-5': act('Dandenong Ranges Climb Loop', 8100, X(118, 94, 19, 5), 'Outdoor group ride, 1,420 m climbing with two threshold climbs.'),
     '-4': act('Active Recovery Spin - 45', 2700, X(26, 26, 0, 0), 'Indoor recovery spin, HR under 120 bpm.'),
@@ -1155,6 +1164,10 @@ function demoRaw() {
   };
   const ahead = {
     1: planW('demo-endurance-60', 3600), 2: planW('demo-sweetspot-80', 4800),
+    3: plan('XMB Endurance Ride', 5460, X(100, 100, 0, 0), 'Xert Magic Buckets: ride to the target at your own pace.'),
+    7: plan('XMB Mixed Ride', 4800, X(95, 75, 15, 5), 'Xert Magic Buckets: fill Low, High and Peak in any order.'),
+    10: plan('XMB Endurance Ride', 5460, X(100, 100, 0, 0), 'Xert Magic Buckets: ride to the target at your own pace.'),
+    14: plan('XMB Endurance Ride', 6300, X(115, 115, 0, 0), 'Xert Magic Buckets: longer endurance target.'),
     4: plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'High-volume endurance with sprint efforts.'),
     5: planW('demo-polar-75', 4500), 6: planW('demo-micro-75', 4500), 8: planW('demo-sweetspot-80', 4800),
     9: planW('demo-endurance-60', 3600), 11: plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'Weekend group ride.'),
@@ -1166,7 +1179,11 @@ function demoRaw() {
   const days = [];
   for (let o = -CAL_PAST; o <= CAL_FUTURE; o++) {
     const a = past[o], p = ahead[o];
-    if (o < 0) days.push({ date: D(o), target: a ? a.xss : xssZero(), planned: [], completed: a ? [a] : [] });
+    if (o < 0) {
+      const isX = a && /^XMB/.test(a.name);
+      const tgt = isX ? (a.name.includes('Mixed') ? X(95, 75, 15, 5) : X(100, 100, 0, 0)) : a ? X(Math.round(a.xss.total * 1.05), Math.round(a.xss.low * 1.05), a.xss.high, a.xss.peak) : xssZero();
+      days.push({ date: D(o), target: tgt, planned: isX ? [plan(a.name, a.duration, tgt, a.description)] : [], completed: a ? [a] : [] });
+    }
     else if (o === 0) days.push({ date: D(0), target: X(84, 66, 14, 4), planned: [planW('demo-gorillas-90', 5400)], completed: done ? [act(sets['demo-gorillas-90'].name, 5400, X(84, 66, 14, 4), 'Logged in demo mode.')] : [] });
     else days.push({ date: D(o), target: p ? p.xss : xssZero(), planned: p ? [p] : [], completed: [] });
   }
@@ -1510,7 +1527,7 @@ function renderCalendar(m) {
       const idx = state.calItems.push(it) - 1;
       const kind = it.kind === 'completed' ? '<span class="kind k-done">Done</span>' : `<span class="kind k-plan">${off < 0 ? 'Missed' : 'Plan'}</span>`;
       const meta = [it.durationSec ? fmtDur(it.durationSec) : null, it.xss ? `<span class="c-or">${fx(it.xss.total)} XSS</span>` : null, it.xss?.low != null ? `<span class="c-low">${fx(it.xss.low)}</span>/<span class="c-high">${fx(it.xss.high)}</span>/<span class="c-peak">${fx(it.xss.peak)}</span>` : null].filter(Boolean).join(' · ');
-      const canLoad = it.kind === 'planned' && it.path && off >= 0;
+      const canLoad = it.kind === 'planned' && off >= 0;
       return `<div class="session"><div style="min-width:0">
           <div class="n">${kind}${esc(it.name)}</div>
           <div class="m">${meta}</div>
@@ -1530,11 +1547,12 @@ function renderCalendar(m) {
   };
   const pastDays = list.filter(d => dayDiff(d.date) < 0), restDays = list.filter(d => dayDiff(d.date) >= 0);
   const pastRides = pastDays.reduce((a, d) => a + d.completed.length, 0);
-  const wide = innerWidth >= 700; // tablet/PC: whole range in a scrolling list, opened at today
-  if (wide) feed.innerHTML = list.map(dayHtml).join('');
-  else feed.innerHTML = (pastDays.length ? `<button class="past-toggle" onclick="togglePast()" aria-expanded="${state.showPast}">
-      <span>${state.showPast ? 'Hide' : 'Show'} past ${pastDays.length} days <span class="c-mu">· ${pastRides} ride${pastRides === 1 ? '' : 's'}</span></span><span class="chev">${state.showPast ? '▴' : '▾'}</span></button>
-      ${state.showPast ? `<div class="past-days">${pastDays.map(dayHtml).join('')}</div>` : ''}` : '') + restDays.map(dayHtml).join('');
+  // Every size: the whole range in one list, opened at today; scroll up for earlier rides
+  const todayDays = restDays.filter(d => dayDiff(d.date) === 0), futureDays = restDays.filter(d => dayDiff(d.date) > 0);
+  const sep = (cls, txt) => `<div class="cal-sep ${cls}"><span>${txt}</span></div>`;
+  feed.innerHTML = (pastDays.length ? sep('s-past', `Earlier · ${pastRides} ride${pastRides === 1 ? '' : 's'} in ${pastDays.length} days`) + pastDays.map(dayHtml).join('') : '')
+    + todayDays.map(dayHtml).join('')
+    + (futureDays.length ? sep('s-future', 'Coming up') + futureDays.map(dayHtml).join('') : '');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough });
@@ -1745,7 +1763,7 @@ function switchTab(t) {
   if (t === 'settings') fillSettings();
   if (t === 'signature' && state.model) requestAnimationFrame(() => renderTrends(state.model));
   if (t !== 'home') window.scrollTo({ top: 0 });
-  if (t === 'calendar' && calWide()) requestAnimationFrame(() => scrollToToday(false));
+  if (t === 'calendar') requestAnimationFrame(() => scrollToToday(false));
 }
 function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing your last sync.', true); return; } LS.get('token') ? syncLive() : (switchTab('settings'), toast('Connect your Xert account first.', true)); }
 function setBusy(b) { $('syncIcon').classList.toggle('spin', b); $('syncBtn').disabled = b; renderChrome(); }
