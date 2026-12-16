@@ -303,8 +303,9 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 /* Settings */
 .field { display: flex; flex-direction: column; gap: .3rem; margin-top: .9rem; }
 .field label { font-size: .85rem; color: var(--muted); font-weight: 600; }
-.field input { background: var(--sub); border: 1px solid var(--line); border-radius: 14px; padding: .65rem .85rem; font-size: 16px; width: 100%; font-family: var(--mono); }
-.field input:focus { outline: none; border-color: var(--brand); }
+.field input, .field select { background: var(--sub); border: 1px solid var(--line); border-radius: 14px; padding: .65rem .85rem; font-size: 16px; width: 100%; font-family: var(--mono); }
+.field input:focus, .field select:focus { outline: none; border-color: var(--brand); }
+.field select { font-family: inherit; font-weight: 600; }
 .field .hint { font-size: .8rem; color: var(--muted); line-height: 1.45; }
 .copyrow { display: flex; gap: .5rem; }
 .copyrow input { flex: 1; }
@@ -579,6 +580,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   <!-- ============ SYNC ============ -->
   <section id="page-settings" class="page">
     <div class="grid two">
+      <div class="col">
       <div class="card">
         <div class="hrow">
           <div class="ico blue"><svg><use href="#i-key"/></svg></div>
@@ -614,6 +616,23 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
       </div>
 
+      <div class="card" id="icuCard">
+        <div class="hrow">
+          <div class="ico green"><svg><use href="#i-cal"/></svg></div>
+          <div><h2>Send to intervals.icu</h2><p>Copy your planned Xert workouts to your intervals.icu calendar</p></div>
+        </div>
+        <div class="note">In intervals.icu open <a href="https://intervals.icu/settings" target="_blank" rel="noopener">Settings</a>, scroll to <b>Developer Settings</b> and copy your <b>API key</b> and <b>Athlete ID</b>. They're saved on this device only.</div>
+        <div class="field"><label for="icuKey">API key</label><input id="icuKey" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your intervals.icu API key" /></div>
+        <div class="field"><label for="icuAthlete">Athlete ID</label><input id="icuAthlete" autocomplete="off" spellcheck="false" placeholder="Optional, e.g. i12345" /></div>
+        <div class="field"><label for="icuDays">Days ahead</label><select id="icuDays"><option value="7">Next 7 days</option><option value="14" selected>Next 14 days</option><option value="21">Next 21 days</option></select></div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="icuSend" onclick="sendToIcu()">Send planned workouts</button>
+          <button class="btn btn-soft" onclick="forgetIcu()">Forget key</button>
+        </div>
+        <p id="icuInfo" class="sub" style="margin-top:.9rem">Workouts with intervals are sent as power steps in watts; free rides such as XMB go as a note with the XSS target. Sending again updates them instead of making copies.</p>
+      </div>
+      </div>
+
       <div class="card">
         <div class="hrow">
           <div class="ico navy"><svg><use href="#i-code"/></svg></div>
@@ -627,7 +646,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 27</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 28</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1760,6 +1779,60 @@ function adaptError(e) {
   adaptShell(`<p class="sub" style="margin-top:.6rem">${esc(why)}</p>${d.failed_date ? `<p class="sub">Fails on ${esc(d.failed_date)}.</p>` : ''}${arr(d.tips).length ? `<ul class="sub" style="margin:.5rem 0 0 1.1rem">${arr(d.tips).map(t => `<li>${esc(typeof t === 'string' ? t : JSON.stringify(t))}</li>`).join('')}</ul>` : ''}<div class="adapt-actions"><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>`);
 }
 
+/* ---------- intervals.icu export (POST /api/v1/athlete/{id}/events/bulk?upsert=true, Basic API_KEY:key) ---------- */
+function icuCfg() { return LS.get('icu', {}); }
+function fillIcu() { const c = icuCfg(); $('icuKey').value = c.key || ''; $('icuAthlete').value = c.athlete || ''; if (c.days) $('icuDays').value = String(c.days); }
+function forgetIcu() { LS.del('icu'); fillIcu(); toast('intervals.icu key removed from this device.'); }
+function icuDur(sec) { sec = Math.round(sec); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + 'h' : '') + (m ? m + 'm' : '') + (s || (!h && !m) ? s + 's' : ''); }
+function icuSteps(detail) { // merge back-to-back identical steps, then write intervals.icu workout text
+  const out = [];
+  for (const sg of detail.segments) {
+    const w = sg.watts == null ? null : Math.round(sg.watts), last = out[out.length - 1];
+    if (last && last.w === w && last.label === sg.label.replace(/ \(rest\)$/, '') && !sg.rep) last.sec += sg.sec;
+    else out.push({ sec: sg.sec, w, label: sg.label.replace(/ \(rest\)$/, '') });
+  }
+  return out.map(x => `- ${icuDur(x.sec)} ${x.w != null ? x.w + 'w' : 'Z2'}`).join('\n');
+}
+async function sendToIcu() {
+  const key = $('icuKey').value.trim(), athlete = $('icuAthlete').value.trim() || '0', days = +$('icuDays').value || 14;
+  if (!key) { toast('Paste your intervals.icu API key first.', true); return; }
+  LS.set('icu', { key, athlete: athlete === '0' ? '' : athlete, days });
+  const m = state.model; if (!m?.calendar?.length) { toast('No calendar loaded yet. Sync first.', true); return; }
+  const btn = $('icuSend'); btn.disabled = true; btn.textContent = 'Preparing…';
+  try {
+    const items = [];
+    for (const d of m.calendar) {
+      const off = dayDiff(d.date); if (off < 0 || off > days) continue;
+      if (off === 0 && d.completed.length) continue; // already ridden today
+      for (const p of d.planned) items.push({ date: d.date, p });
+    }
+    if (!items.length) { toast('No planned workouts in that range.', true); return; }
+    for (const { p } of items) if (p.path) await ensureWorkoutDetail(p.path);
+    const events = items.map(({ date, p }) => {
+      const detail = p.path ? readWorkoutSegments(m.workoutDetails[p.path]) : null;
+      const x = p.xss;
+      const head = [p.notes, x ? `Xert target: ${fx(x.total)} XSS (Low ${fx(x.low)} / High ${fx(x.high)} / Peak ${fx(x.peak)})` : null, isXmb(p) && !/magic bucket/i.test(p.notes || '') ? 'Xert Magic Buckets: no fixed intervals, ride to the target.' : null].filter(Boolean).join('\n');
+      const ev = { category: 'WORKOUT', type: 'Ride', start_date_local: `${date}T00:00:00`, name: p.name, external_id: `xert-${date}-${String(p.path || p.name).replace(/[^\w-]+/g, '-').slice(0, 60)}`,
+        description: detail ? `${head}\n\n${icuSteps(detail)}` : head };
+      const secs = detail?.totalSec || p.durationSec; if (secs) ev.moving_time = Math.round(secs);
+      if (x?.total != null) ev.icu_training_load = Math.round(x.total);
+      return ev;
+    });
+    if (state.mode === 'demo') { $('icuInfo').textContent = `Demo: would send ${events.length} workouts. Connect Xert to send your real plan.`; state.diag['intervals.icu (demo)'] = { label: 'intervals.icu (demo)', path: 'POST /api/v1/athlete/' + athlete + '/events/bulk?upsert=true', status: 'not sent', ms: 0, body: events }; renderDiag(); return; }
+    btn.textContent = 'Sending…';
+    const rec = { label: 'intervals.icu', path: `POST https://intervals.icu/api/v1/athlete/${athlete}/events/bulk?upsert=true`, status: null, ms: 0, body: null }; state.diag['intervals.icu'] = rec;
+    let res;
+    try { res = await fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}/events/bulk?upsert=true`, { method: 'POST', headers: { Authorization: 'Basic ' + btoa('API_KEY:' + key), 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(events) }); }
+    catch (e) { rec.error = e.message; throw new Error("Couldn't reach intervals.icu from this app (the browser blocked it). Check the key, or try again later."); }
+    rec.status = res.status; const t = await res.text(); try { rec.body = t ? JSON.parse(t) : null; } catch { rec.body = t; }
+    if (res.status === 401 || res.status === 403) throw new Error('intervals.icu refused the API key or athlete ID.');
+    if (!res.ok) throw new Error(`intervals.icu error ${res.status}${rec.body?.error ? ': ' + rec.body.error : ''}`);
+    $('icuInfo').textContent = `Sent ${events.length} planned workout${events.length === 1 ? '' : 's'} to intervals.icu at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`;
+    toast(`Sent ${events.length} workouts to intervals.icu.`);
+  } catch (e) { $('icuInfo').textContent = e.message; toast(e.message, true); }
+  finally { btn.disabled = false; btn.textContent = 'Send planned workouts'; renderDiag(); }
+}
+
 /* ---------- Settings & diagnostics ---------- */
 function renderSettings() {
   const connected = !!LS.get('token'), c = cfg();
@@ -1769,6 +1842,7 @@ function renderSettings() {
     : (c.clientId ? 'Not connected. Tap Save & authorise.' : 'Add your client ID to connect. Until then the app shows demo data.');
 }
 function fillSettings() {
+  fillIcu();
   const c = cfg();
   $('clientId').value = LS.get('cfg', {}).clientId && LS.get('cfg', {}).clientId !== DEFAULT_CLIENT_ID ? LS.get('cfg', {}).clientId : (DEFAULT_CLIENT_ID ? '' : c.clientId || '');
   $('clientId').placeholder = DEFAULT_CLIENT_ID ? 'Optional: your own xa_… ID' : 'xa_…';
