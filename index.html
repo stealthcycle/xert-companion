@@ -627,7 +627,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 25</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 26</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -680,6 +680,12 @@ const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d
 function isoLocal(offsetDays = 0) {
   const d = new Date(); d.setDate(d.getDate() + offsetDays);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// Day of a timestamp in the rider's own time zone: "2026-11-14T21:05:00Z" is Sun 15 Nov in Melbourne
+function localDay(v) {
+  const t = String(v || '');
+  if (t.length > 10 && /[zZ]|[+-]\d\d:?\d\d$/.test(t)) { const d = new Date(t); if (!isNaN(d)) return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+  return t.slice(0, 10);
 }
 function dateFromIso(iso) { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); }
 function dayDiff(iso) { return Math.round((dateFromIso(iso) - dateFromIso(isoLocal(0))) / 864e5); }
@@ -902,8 +908,8 @@ function btStatus(v) {
 }
 function medalOf(v) {
   if (v == null) return null;
-  if (typeof v === 'string') { const m = v.toLowerCase().match(/gold|silver|bronze/); return m ? m[0] : null; }
-  if (typeof v === 'number') return ({ 1: 'gold', 2: 'silver', 3: 'bronze' })[v] || null;
+  if (typeof v === 'string' && !/^\d+$/.test(v)) { const m = v.toLowerCase().match(/gold|silver|bronze|copper/); return m ? (m[0] === 'copper' ? 'bronze' : m[0]) : null; }
+  if (typeof v === 'number' || /^\d+$/.test(String(v))) return ({ 1: 'bronze', 2: 'silver', 3: 'gold' })[+v] || null;
   if (typeof v === 'object') return medalOf(v.medal ?? v.level ?? v.type ?? null);
   return null;
 }
@@ -914,7 +920,7 @@ function readMedals(raw) {
     const md = medalOf(b?.medal ?? b);
     if (!md) continue;
     if (b.path) byPath.set(String(b.path), md);
-    const d = String(b.start_date || b.date || '').slice(0, 10);
+    const d = localDay(b.start_date || b.date);
     if (d) byDate.set(d, md);
   }
   return { byPath, byDate };
@@ -968,7 +974,7 @@ function calendarFromActivities(acts, targets) {
   const map = {};
   for (let o = -CAL_PAST; o <= CAL_FUTURE; o++) map[isoLocal(o)] = { date: isoLocal(o), target: null, planned: [], completed: [] };
   for (const a of arr(acts?.activities || acts?.data || acts)) {
-    const date = String(a.start_date || a.date || '').slice(0, 10);
+    const date = localDay(a.start_date || a.date);
     if (map[date]) map[date].completed.push(readCalendarItem(a, 'completed'));
   }
   for (const d of arr(targets?.days)) if (map[d.date]) map[d.date].target = normXss(d.daily);
@@ -1943,7 +1949,7 @@ function readHistory(raw) {
   const pts = Array.isArray(raw) ? raw : arr(raw.points || raw.data || raw.history);
   const out = pts.map(p => {
     const sig = readSignature(p);
-    const iso = String(p.date || p.start_date || '').slice(0, 10);
+    const iso = localDay(p.date || p.start_date);
     const t = p.date ? new Date(p.date).getTime() : NaN;
     return {
       t: isNaN(t) ? dateFromIso(iso).getTime() : t, iso, name: p.name || 'Activity', path: p.path || null,
@@ -2098,7 +2104,7 @@ function rideHtml(a, ref, hadPath) {
   if (gap) stats.push(`<div class="rstat"><span>Closest to MPA</span><b>${gap.gap <= 0 ? 'Reached' : fx(gap.gap) + ' W'}${gap.t != null ? ` <small class="c-dim" style="font-weight:600">at ${fmtDur(gap.t)}</small>` : ''}</b></div>`);
   if (!stats.length && ref.durationSec) stats.push(`<div class="rstat"><span>Duration</span><b>${fmtDur(ref.durationSec)}</b></div>`);
   const extra = Object.entries(s).filter(([k, v]) => !used.has(k) && v != null && typeof v !== 'object').slice(0, 30);
-  for (const k of ['breakthrough', 'near_breakthrough']) if (s[k] != null) extra.unshift([k, typeof s[k] === 'object' ? JSON.stringify(s[k]) : String(s[k])]);
+  for (const k of ['medal', 'breakthrough', 'near_breakthrough']) if (s[k] != null) extra.unshift([k, typeof s[k] === 'object' ? JSON.stringify(s[k]) : String(s[k])]);
 
   const after = readSignature({ signature: a?.sig || a?.signature }), before = readSignature({ signature: a?.prev_sig });
   // A real breakthrough raises the signature; if Xert gives both and nothing went up, it was not one
