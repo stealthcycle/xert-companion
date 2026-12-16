@@ -17,6 +17,12 @@ function localDay(v) {
   return t.slice(0, 10);
 }
 
+// Clock time in the rider's time zone: "2026-12-18T20:00:00Z" is 07:00 in Melbourne; "07:00" or a time without offset is taken as is
+function localTime(v) {
+  const t = String(v || '');
+  if (/T\d{1,2}:\d{2}.*([zZ]|[+-]\d\d:?\d\d)$/.test(t)) { const d = new Date(t); if (!isNaN(d)) return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+  return (t.match(/(?:T|^|\s)(\d{1,2}:\d{2})/) || [])[1] || null;
+}
 function dateFromIso(iso) { const [y, m, d] = iso.slice(0, 10).split('-').map(Number); return new Date(y, m - 1, d); }
 
 function dayDiff(iso) { return Math.round((dateFromIso(iso) - dateFromIso(isoLocal(0))) / 864e5); }
@@ -133,7 +139,7 @@ function readCalendarItem(it, kind) {
     xss: normXss(it.xss ?? summary.xss ?? it.target),
     path: it.path || null,
     notes: it.description || it.notes || '',
-    startTime: (String(it.start_time || it.time || it.start_date || it.date || '').match(/(?:T|^|\s)(\d{1,2}:\d{2})/) || [])[1] || null,
+    startTime: localTime(it.start_time || it.time || it.start_date || it.date),
     breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near', medal: medalOf(it.medal ?? summary.medal) || medalFromFlag(it.breakthrough ?? summary.breakthrough),
   };
 }
