@@ -254,7 +254,9 @@ async function icuSync({ base = 'https://intervals.icu', athlete = '0', auth, ev
     out.sent = events.length;
   }
   const keep = new Set(events.map(e => e.external_id));
-  const lr = await fetch(`${root}/events?oldest=${from}&newest=${to}&category=WORKOUT`, { headers });
+  // date-only range; filter on our external_id prefix here (no category filter, in case the API ignores or rejects it)
+  const lr = await fetch(`${root}/events?oldest=${from}&newest=${to}`, { headers });
+  out.listStatus = lr.status;
   if (lr.ok) {
     out.listed = true;
     const stale = (await lr.json().catch(() => [])).filter(e => typeof e.external_id === 'string' && e.external_id.startsWith('xert-') && !keep.has(e.external_id));

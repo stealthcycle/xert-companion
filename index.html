@@ -651,7 +651,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 34</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 35</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1691,7 +1691,7 @@ async function sendToIcu() {
     btn.textContent = 'Sending…';
     const rec = { label: 'intervals.icu', path: `POST https://intervals.icu/api/v1/athlete/${athlete}/events/bulk?upsert=true`, status: null, ms: 0, body: null }; state.diag['intervals.icu'] = rec;
     let r;
-    try { r = await icuSync({ athlete, auth: 'Basic ' + btoa('API_KEY:' + key), events, from: icuCleanFrom(m.calendar), to: isoLocal(days) }); rec.status = 200; rec.body = { sent: r.sent, removed: r.deleted }; }
+    try { r = await icuSync({ athlete, auth: 'Basic ' + btoa('API_KEY:' + key), events, from: icuCleanFrom(m.calendar), to: isoLocal(days) }); rec.status = 200; rec.body = { sent: r.sent, removed: r.deleted, cleanupList: r.listStatus }; }
     catch (e) {
       rec.error = e.message;
       if (e.status === 401 || e.status === 403) throw new Error('intervals.icu refused the API key or athlete ID.');
