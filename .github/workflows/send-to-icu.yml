@@ -1,0 +1,35 @@
+name: Send Xert plan to intervals.icu
+
+on:
+  schedule:
+    # 18:00 UTC = 5:00 am in Melbourne in summer (4:00 am in winter)
+    - cron: '0 18 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: send-to-icu
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Australia/Melbourne
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Send planned workouts
+        run: node automation/send-to-icu.js
+        env:
+          XERT_REFRESH_TOKEN: ${{ secrets.XERT_REFRESH_TOKEN }}
+          ICU_API_KEY: ${{ secrets.ICU_API_KEY }}
+          ICU_ATHLETE_ID: ${{ vars.ICU_ATHLETE_ID }}
+          ICU_DAYS: ${{ vars.ICU_DAYS }}
+          ICU_START_TIME: ${{ vars.ICU_START_TIME }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}

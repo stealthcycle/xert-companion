@@ -62,3 +62,20 @@ Localhost only works on the computer running it. To use it on your phone, host t
 - `manifest.webmanifest`, `icon.svg`, `icon-*.png`: home-screen install
 
 Personal tool, not affiliated with Xert. API terms: https://www.xertonline.com/legal/api
+
+## Daily automatic send to intervals.icu
+
+A GitHub Action (`.github/workflows/send-to-icu.yml`) runs every morning at about 5 am Melbourne time and sends the next 14 days of planned Xert workouts to intervals.icu, even when the app is closed. It uses the same logic as the app's **Send planned workouts** button (`xert-core.js`), and you can also run it by hand from the Actions tab.
+
+Setup (repo **Settings → Secrets and variables → Actions**):
+
+| Name | Type | What |
+|---|---|---|
+| `XERT_REFRESH_TOKEN` | Secret | From the app: Sync → Send to intervals.icu → Send automatically every morning → Get token for the daily job |
+| `ICU_API_KEY` | Secret | intervals.icu → Settings → Developer Settings → API key |
+| `GH_PAT` | Secret | Fine-grained GitHub token for this repo with **Secrets: Read and write**. Xert rotates refresh tokens, so the job saves the new one each run |
+| `ICU_ATHLETE_ID` | Variable (optional) | e.g. `i12345`; defaults to the key's own athlete |
+| `ICU_DAYS` | Variable (optional) | Days ahead, default 14 |
+| `ICU_START_TIME` | Variable (optional) | Start time when Xert has none, default `07:00` |
+
+GitHub pauses scheduled workflows in repos with no activity for 60 days; re-enable it from the Actions tab if that happens.
