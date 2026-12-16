@@ -47,21 +47,17 @@ async function main() {
   if (!calendar) throw new Error('No calendar returned by Xert.');
   const sig = core.readSignature(user || {});
   const items = core.icuPlanItems(calendar, DAYS);
-  console.log(`Planned workouts in the next ${DAYS} days: ${items.length}`);
-  if (!items.length) return;
+  console.log(`Planned workouts in the next ${DAYS} days (rest and recovery days under ${core.ICU_MIN_XSS} XSS skipped): ${items.length}`);
 
   const details = {};
   for (const { p } of items) if (p.path && !details[p.path]) details[p.path] = await api(`/oauth/v2/workout/${encodeURIComponent(p.path)}`);
   const events = core.buildIcuEvents(items, details, sig, TIME);
 
-  // 3. Send (upsert by external_id, so re-runs update instead of duplicating)
-  const r = await fetch(`${env('ICU_API_BASE') || 'https://intervals.icu'}/api/v1/athlete/${encodeURIComponent(ATHLETE)}/events/bulk?upsert=true`, {
-    method: 'POST', headers: { Authorization: 'Basic ' + Buffer.from('API_KEY:' + icuKey).toString('base64'), 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify(events) });
-  const text = await r.text();
-  if (!r.ok) throw new Error(`intervals.icu error ${r.status}: ${text.slice(0, 300)}`);
+  // 3. Send (upsert by external_id) and remove this app's older entries that are no longer planned
+  const r = await core.icuSync({ base: env('ICU_API_BASE') || 'https://intervals.icu', athlete: ATHLETE, auth: 'Basic ' + Buffer.from('API_KEY:' + icuKey).toString('base64'),
+    events, from: core.icuCleanFrom(calendar), to: end });
   for (const e of events) console.log(`  ${e.start_date_local}  ${e.name}${e.moving_time ? ` (${Math.round(e.moving_time / 60)} min)` : ''}`);
-  console.log(`Sent ${events.length} workouts to intervals.icu.`);
+  console.log(`Sent ${r.sent} workouts to intervals.icu${r.deleted ? `, removed ${r.deleted} old or rest-day entries` : ''}.`);
 }
 
 main().catch(e => { console.error(`::error::${e.message}`); process.exit(1); });

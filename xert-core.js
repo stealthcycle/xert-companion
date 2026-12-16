@@ -232,9 +232,38 @@ function icuPlanItems(calendar, days = 14) {
   for (const d of calendar || []) {
     const off = dayDiff(d.date); if (off < 0 || off > days) continue;
     if (off === 0 && d.completed.length) continue; // already ridden today
-    for (const p of d.planned) items.push({ date: d.date, p });
+    for (const p of d.planned) if (!isRestItem(p)) items.push({ date: d.date, p });
   }
   return items;
+}
+// Rest and recovery days are left out of intervals.icu so fuelling apps (e.g. Hexis) don't add calories for them
+const ICU_MIN_XSS = 30;
+// Clean-up starts tomorrow once today has been ridden, so today's planned entry stays paired with the ride
+function icuCleanFrom(calendar) { const t = (calendar || []).find(d => dayDiff(d.date) === 0); return t?.completed?.length ? isoLocal(1) : isoLocal(0); }
+function isRestItem(p) { const t = num(p?.xss?.total) || 0; return t < ICU_MIN_XSS || /\b(rest|recovery)\b/i.test(p?.name || ''); }
+
+// Send events (upsert by external_id) and delete this app's older entries in the range that are no longer planned
+async function icuSync({ base = 'https://intervals.icu', athlete = '0', auth, events, from, to }) {
+  const root = `${base}/api/v1/athlete/${encodeURIComponent(athlete)}`;
+  const headers = { Authorization: auth, Accept: 'application/json' };
+  const out = { sent: 0, deleted: 0, listed: false };
+  if (events.length) {
+    const r = await fetch(`${root}/events/bulk?upsert=true`, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(events) });
+    const t = await r.text();
+    if (!r.ok) throw Object.assign(new Error(`intervals.icu error ${r.status}${t ? ': ' + t.slice(0, 200) : ''}`), { status: r.status });
+    out.sent = events.length;
+  }
+  const keep = new Set(events.map(e => e.external_id));
+  const lr = await fetch(`${root}/events?oldest=${from}&newest=${to}&category=WORKOUT`, { headers });
+  if (lr.ok) {
+    out.listed = true;
+    const stale = (await lr.json().catch(() => [])).filter(e => typeof e.external_id === 'string' && e.external_id.startsWith('xert-') && !keep.has(e.external_id));
+    if (stale.length) {
+      const dr = await fetch(`${root}/events/bulk-delete`, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(stale.map(e => ({ id: e.id }))) });
+      if (dr.ok) out.deleted = stale.length;
+    }
+  }
+  return out;
 }
 function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   return items.map(({ date, p }) => {
@@ -252,4 +281,4 @@ function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, readSignature, readWorkoutSegments, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
+if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, readSignature, readWorkoutSegments, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
