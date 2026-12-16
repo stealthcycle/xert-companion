@@ -627,7 +627,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 26</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 27</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -925,6 +925,8 @@ function readMedals(raw) {
   }
   return { byPath, byDate };
 }
+// A breakthrough flag can be 1/true for "yes": only a word (gold/silver/bronze) or an explicit medal field counts
+function medalFromFlag(v) { return typeof v === 'number' || typeof v === 'boolean' || /^\d+$/.test(String(v ?? '')) ? null : medalOf(v); }
 const MEDAL_RANK = { gold: 3, silver: 2, bronze: 1 };
 function btBadge(medal, style = '') {
   const md = MEDAL_RANK[medal] ? medal : null;
@@ -952,7 +954,7 @@ function readCalendarItem(it, kind) {
     xss: normXss(it.xss ?? summary.xss ?? it.target),
     path: it.path || null,
     notes: it.description || it.notes || '',
-    breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near', medal: medalOf(it.medal ?? it.breakthrough ?? summary.medal ?? summary.breakthrough),
+    breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near', medal: medalOf(it.medal ?? summary.medal) || medalFromFlag(it.breakthrough ?? summary.breakthrough),
   };
 }
 
@@ -1953,7 +1955,7 @@ function readHistory(raw) {
     const t = p.date ? new Date(p.date).getTime() : NaN;
     return {
       t: isNaN(t) ? dateFromIso(iso).getTime() : t, iso, name: p.name || 'Activity', path: p.path || null,
-      planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', medal: medalOf(p.medal ?? p.breakthrough), type: p.activity_type || null,
+      planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', medal: medalOf(p.medal) || medalFromFlag(p.breakthrough), type: p.activity_type || null,
       tp: sig.tp, hie: sig.hie, pp: sig.pp, ltp: sig.ltp,
       tl: normXss(p.training_load)?.total ?? null, rl: normXss(p.recovery_load)?.total ?? null, form: num(p.form),
     };
@@ -2118,7 +2120,7 @@ function rideHtml(a, ref, hadPath) {
 
   return `<div class="sheet-h"><div style="min-width:0"><div class="eyebrow">${esc(a?.activity_type || 'Ride')} · ${esc(whenTxt)}</div>
       <h3 class="wo-title" style="margin:4px 0 0">${esc(name)}</h3>
-      ${bt === 'bt' ? btBadge(medalOf(a?.medal ?? a?.breakthrough ?? a?.summary?.breakthrough) || ref.medal || (ref.path && state.model?.medals?.byPath.get(String(ref.path))) || state.model?.history?.find(p => p.path === ref.path)?.medal, 'margin:6px 0 0') : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
+      ${bt === 'bt' ? btBadge((ref.path && state.model?.medals?.byPath.get(String(ref.path))) || ref.medal || medalOf(a?.medal ?? a?.summary?.medal) || medalFromFlag(a?.breakthrough ?? a?.summary?.breakthrough) || state.model?.history?.find(p => p.path === ref.path)?.medal, 'margin:6px 0 0') : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
     <button class="close-btn" onclick="closeSheet()">Close</button></div>
     ${!a && state.mode === 'live' ? `<div class="reason" style="margin-top:0">${hadPath ? 'Xert did not return details for this ride.' : 'This calendar entry has no linked activity in Xert.'} Showing what the calendar knows.</div>` : ''}
     ${xss ? `<div class="xtable" style="margin-top:12px"><div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>${xrow('XSS', xss)}</div>` : ''}
