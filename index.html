@@ -647,7 +647,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 29</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 30</p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1809,6 +1809,40 @@ function icuFreePlan(p, sig) {
   return { sec, IF, watts: tp ? Math.round(tp * IF) : null, estimated: !p.durationSec };
 }
 
+// Mixed free days (e.g. 75 Low / 15 High / 5 Peak): a shaped session so the structure carries the split.
+// Effort counts are a rule of thumb (about 4 High XSS per 3-min effort above TP, 1.5 Peak XSS per 20 s sprint);
+// the endurance block is then sized so total load (hours × 100 × IF²) matches the XSS target.
+function icuShapedSteps(p, sig) {
+  const x = p.xss || {}, tp = sig?.tp, ltp = sig?.ltp || (tp ? tp * 0.8 : null), total = num(x.total) || 0;
+  const hi = num(x.high) || 0, pk = num(x.peak) || 0;
+  if (!tp || !total || (hi + pk) / total < 0.05) return null;
+  const load = (sec, w) => sec / 3600 * 100 * (w / tp) ** 2;
+  const easy = Math.round(tp * 0.55), steps = [];
+  const nH = hi >= 1 ? Math.min(10, Math.max(1, Math.round(hi / 4))) : 0;
+  const nP = pk >= 0.5 ? Math.min(10, Math.max(1, Math.round(pk / 1.5))) : 0;
+  const wH = Math.round(tp * 1.1), wP = Math.round(Math.min(sig.pp ? sig.pp * 0.75 : Infinity, tp * 1.7));
+  const warm = { sec: 900, w: Math.round(tp * 0.6), label: 'Warm-up' }, cool = { sec: 600, w: Math.round(tp * 0.5), label: 'Cool-down' };
+  const hard = [];
+  if (nH) hard.push({ rep: nH, on: { sec: 180, w: wH }, off: { sec: 180, w: easy }, label: 'High: above TP' });
+  if (nP) hard.push({ rep: nP, on: { sec: 20, w: wP }, off: { sec: 160, w: easy }, label: 'Peak: sprint' });
+  let fixedSec = warm.sec + cool.sec, fixedLoad = load(warm.sec, warm.w) + load(cool.sec, cool.w);
+  for (const h of hard) { fixedSec += h.rep * (h.on.sec + h.off.sec); fixedLoad += h.rep * (load(h.on.sec, h.on.w) + load(h.off.sec, h.off.w)); }
+  const remLoad = Math.max(0, total - fixedLoad);
+  let endSec, endW;
+  if (p.durationSec && p.durationSec > fixedSec + 300) {
+    endSec = p.durationSec - fixedSec;
+    endW = Math.round(Math.min(ltp, Math.max(tp * 0.5, tp * Math.sqrt(remLoad / (endSec / 3600 * 100)))));
+  } else {
+    endW = Math.round(Math.min(ltp, tp * 0.65));
+    endSec = Math.max(600, Math.round(remLoad / (100 * (endW / tp) ** 2) * 3600 / 300) * 300);
+  }
+  const half = Math.round(endSec / 2 / 60) * 60;
+  const lines = [`Warm-up\n- ${icuDur(warm.sec)} ${warm.w}w`, `Endurance\n- ${icuDur(half)} ${endW}w`];
+  for (const h of hard) lines.push(`${h.label}${h.rep > 1 ? ' ' + h.rep + 'x' : ''}\n- ${icuDur(h.on.sec)} ${h.on.w}w\n- ${icuDur(h.off.sec)} ${h.off.w}w`);
+  lines.push(`Endurance\n- ${icuDur(endSec - half)} ${endW}w`, `Cool-down\n- ${icuDur(cool.sec)} ${cool.w}w`);
+  return { text: lines.join('\n\n'), sec: fixedSec + endSec };
+}
+
 async function sendToIcu() {
   const key = $('icuKey').value.trim(), athlete = $('icuAthlete').value.trim() || '0', days = +$('icuDays').value || 14;
   if (!key) { toast('Paste your intervals.icu API key first.', true); return; }
@@ -1829,11 +1863,12 @@ async function sendToIcu() {
       const detail = p.path ? readWorkoutSegments(m.workoutDetails[p.path]) : null;
       const x = p.xss;
       const head = [p.notes, x ? `Xert target: ${fx(x.total)} XSS (Low ${fx(x.low)} / High ${fx(x.high)} / Peak ${fx(x.peak)})` : null, isXmb(p) && !/magic bucket/i.test(p.notes || '') ? 'Xert Magic Buckets: no fixed intervals, ride to the target.' : null].filter(Boolean).join('\n');
-      const free = detail ? null : icuFreePlan(p, effectiveSig());
+      const shaped = detail ? null : icuShapedSteps(p, effectiveSig());
+      const free = detail || shaped ? null : icuFreePlan(p, effectiveSig());
       const at = (p.startTime || time).padStart(5, '0');
       const ev = { category: 'WORKOUT', type: 'Ride', start_date_local: `${date}T${at}:00`, name: p.name, external_id: `xert-${date}-${String(p.path || p.name).replace(/[^\w-]+/g, '-').slice(0, 60)}`,
-        description: detail ? `${head}\n\n${icuSteps(detail)}` : free ? `${head}${free.estimated ? '\nDuration estimated from the XSS target.' : ''}\n\n- ${icuDur(free.sec)} ${free.watts != null ? free.watts + 'w' : Math.round(free.IF * 100) + '%'}` : head };
-      const secs = detail?.totalSec || p.durationSec || free?.sec; if (secs) ev.moving_time = Math.round(secs);
+        description: detail ? `${head}\n\n${icuSteps(detail)}` : shaped ? `${head}\nShaped from the Low/High/Peak target: ride it your way, the structure is a guide for load and fuelling.\n\n${shaped.text}` : free ? `${head}${free.estimated ? '\nDuration estimated from the XSS target.' : ''}\n\n- ${icuDur(free.sec)} ${free.watts != null ? free.watts + 'w' : Math.round(free.IF * 100) + '%'}` : head };
+      const secs = detail?.totalSec || shaped?.sec || p.durationSec || free?.sec; if (secs) ev.moving_time = Math.round(secs);
       if (x?.total != null) ev.icu_training_load = Math.round(x.total);
       return ev;
     });
