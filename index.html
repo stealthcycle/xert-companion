@@ -309,6 +309,9 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .field .hint { font-size: .8rem; color: var(--muted); line-height: 1.45; }
 .copyrow { display: flex; gap: .5rem; }
 .copyrow input { flex: 1; }
+.glossary dl { margin: .6rem 0 0; font-size: .9rem; line-height: 1.5; color: var(--ink2); }
+.glossary dt { font-weight: 700; color: var(--ink); margin-top: .55rem; }
+.glossary dd { margin: .1rem 0 0; }
 .note { font-size: .92rem; color: var(--ink2); line-height: 1.55; }
 .note ol { padding-left: 1.2rem; margin: .5rem 0 0; }
 .note li + li { margin-top: .35rem; }
@@ -472,6 +475,18 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <div class="legend" style="margin-top:.45rem"><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span class="c-dim" style="margin-left:auto">remaining mix</span></div>
           </div>
           <p id="reasonSummary" class="reason hidden"></p>
+          <details class="glossary"><summary>What do these numbers mean?</summary>
+            <dl>
+              <dt>Level and stars</dt><dd>Xert's training level (for example Competitive) and how far along that level you are, from 0 to 5 stars.</dd>
+              <dt>TL, training load</dt><dd>Your fitness: a long-running average of daily XSS. Higher means more fitness built up.</dd>
+              <dt>RL, recovery load</dt><dd>Your fatigue: a short-running average of recent XSS. Form is TL minus RL, so RL well below TL means fresh.</dd>
+              <dt>Freshness</dt><dd>Very tired, Tired, Fresh or Very fresh, from Xert. The words carry the meaning; the colour is only a hint.</dd>
+              <dt>XSS</dt><dd>Xert Strain Score: how much training stress a ride adds, like TSS.</dd>
+              <dt>Low / High / Peak (L / H / P)</dt><dd>The XSS split by intensity. Low is below threshold (endurance), High is above threshold and uses HIE, Peak is short maximal efforts near PP. "66L / 14H / 4P" means 66 Low, 14 High and 4 Peak.</dd>
+              <dt>TP, HIE, PP, LTP</dt><dd>Your fitness signature. TP is threshold power, about what you can hold for an hour. HIE is your high-intensity energy above TP, in kJ. PP is peak power for a few seconds. LTP is the lower threshold, the top of easy riding.</dd>
+              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left.</dd>
+            </dl>
+          </details>
         </div>
 
         <div class="card">
@@ -506,7 +521,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </div>
         <div class="mix"><span class="c-mu" style="font-weight:600">Strain mix</span><span><b id="woLow" class="c-low">—</b><b id="woHigh" class="c-high"></b><b id="woPeak" class="c-peak"></b></span></div>
         <div class="chart">
-          <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap a bar for details</span></div>
+          <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap, hover or Tab to a bar for details</span></div>
           <div id="chartBox"></div>
         </div>
         <button id="markBtn" class="btn btn-green btn-block hidden" style="margin-top:.9rem" onclick="toggleDemoComplete()"></button>
@@ -531,6 +546,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <span><i style="background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand)"></i>Today</span>
         <span><i style="background:var(--card);border-color:var(--cyan);border-style:dashed"></i>Planned</span>
         <span><i style="background:var(--sub);border-color:var(--line2)"></i>Past</span>
+        <span class="c-dim">XSS split: <b class="c-low">Low</b> / <b class="c-high">High</b> / <b class="c-peak">Peak</b> intensity</span>
       </div>
       <div id="calSummary" class="cal-summary"></div>
       </div>
@@ -553,7 +569,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="card">
           <div class="hrow">
             <div class="ico amber"><svg><use href="#i-star"/></svg></div>
-            <div><h2>Breakthroughs</h2><p>Tap one to open the ride</p></div>
+            <div><h2>Breakthroughs</h2><p>Tap or press Enter on one to open the ride</p></div>
           </div>
           <div id="btList" class="list"></div>
         </div>
@@ -569,7 +585,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="card">
           <div class="hrow">
             <div class="ico purple"><svg><use href="#i-bolt"/></svg></div>
-            <div><h2>Estimated max power</h2><p>From your TP and HIE (P = TP + HIE / t), capped at PP. A guide, not Xert's full curve.</p></div>
+            <div><h2>Estimated max power</h2><p>From your TP and HIE: P = TP + HIE × (1/t − 1/60 min), so it meets TP at 60 min and never goes above it after that. Capped at PP. A guide, not Xert's full curve.</p></div>
           </div>
           <table class="pd-table" id="pdTable"></table>
         </div>
@@ -614,6 +630,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <button id="disconnectBtn" class="btn btn-danger" onclick="disconnect()">Disconnect</button>
         </div>
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
+        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, and intervals.icu when you send. Disconnect revokes the token and deletes the saved sync.</p>
       </div>
 
       <div class="card" id="icuCard">
@@ -632,6 +649,12 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </div>
         <details style="margin-top:.9rem"><summary>Send automatically every morning</summary>
           <p class="sub" style="margin-top:.5rem">A daily GitHub job can send your plan even when the app is closed. It needs its own Xert token: tap below, sign in to Xert, then copy the token into GitHub as described in the setup guide.</p>
+          <ul class="note" style="margin:.5rem 0 0;padding-left:1.2rem">
+            <li><b>What it can do:</b> read-only (<code>profile training:read workouts:read calendar:read</code>). It can read your plan but can't change anything in Xert.</li>
+            <li><b>Where it lives:</b> only in your GitHub repo's encrypted secret <code>XERT_REFRESH_TOKEN</code>. This app doesn't keep a copy. Xert swaps it for a new one each run and the job saves that back.</li>
+            <li><b>If it stops working:</b> the run fails with a message saying to get a new token, and GitHub emails you about the failed run. Nothing is sent to intervals.icu that day.</li>
+            <li><b>To turn it off:</b> disable the workflow in GitHub's Actions tab and delete the <code>XERT_REFRESH_TOKEN</code> secret.</li>
+          </ul>
           <div class="btn-row" style="margin-top:.6rem"><button class="btn btn-soft" onclick="getActionToken()">Get token for the daily job</button></div>
         </details>
         <p id="icuInfo" class="sub" style="margin-top:.9rem">Workouts with intervals are sent as power steps in watts; free rides such as XMB go as a note with the XSS target. Sending again updates them instead of making copies.</p>
@@ -651,7 +674,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 35</p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 36 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -792,7 +815,7 @@ function disconnect() {
       body: new URLSearchParams({ token: t.refresh_token || t.access_token, client_id: c.clientId }) }).catch(() => {});
   }
   LS.del('token'); LS.del('cache'); LS.set('mode', 'demo');
-  state.diag = {}; loadDemo(); toast('Disconnected. Showing demo data.');
+  state.diag = {}; state.syncError = null; loadDemo(); toast('Disconnected. Showing demo data.');
 }
 
 /* =====================================================================
@@ -961,7 +984,7 @@ function buildModel(raw) {
    ===================================================================== */
 const CAL_PAST = 14, CAL_FUTURE = 21;
 const state = {
-  mode: 'demo', model: null, raw: {}, diag: {}, diagSel: null,
+  mode: 'demo', model: null, raw: {}, diag: {}, diagSel: null, syncError: null,
   tab: 'home',
   selected: null,          // null = workout of the day, else { path, ref }
 
@@ -1015,10 +1038,13 @@ async function syncLive() {
     state.model = buildModel(raw);
     state.selected = null;
     const failed = Object.values(state.diag).filter(d => d.error).length;
+    state.syncError = failed ? { partial: true, msg: `${failed} call${failed > 1 ? 's' : ''} failed` } : null;
     toast(failed ? `Synced. ${failed} call${failed > 1 ? 's' : ''} failed, see Sync tab.` : 'Synced with Xert.', failed > 0);
   } catch (e) {
     toast(`Sync failed: ${e.message}`, true);
-    if (/expired|Not connected/.test(e.message)) LS.del('token');
+    const expired = /expired|Not connected|invalid_grant/i.test(e.message);
+    state.syncError = { msg: expired ? 'Your Xert sign-in has expired' : /Rate limited/.test(e.message) ? e.message : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert" : e.message, expired };
+    if (expired) LS.del('token');
   } finally {
     state.syncing = false; setBusy(false); render();
   }
@@ -1096,45 +1122,73 @@ function demoRaw() {
   const planW = (path, dur) => ({ name: sets[path].name, duration: dur, xss: sets[path].xss, description: sets[path].description, path });
   const plan = (name, dur, x, notes) => ({ name, duration: dur, xss: x, description: notes });
 
-  // Past 14 days of riding (offset -> activity), then planned days ahead.
-  const past = {
-    '-14': act('Kinglake Hills Loop', 10800, X(142, 112, 24, 6), 'Long climbing ride with the club.'),
-    '-13': act('Active Recovery Spin - 40', 2400, X(22, 22, 0, 0), 'Easy spin.'),
-    '-12': act('XMB Endurance Ride', 5460, X(104, 101, 3, 0), 'Magic Buckets ride: low bucket filled on the Beach Road loop.'),
-    '-11': act('SMART - Over-Unders - 75', 4500, X(86, 66, 16, 4), 'Solid session, all intervals completed.'),
-    '-10': act('Coffee Ride', 5400, X(58, 56, 2, 0), 'Social pace to Mordialloc.'),
-    '-8': act('Saturday Bunch Ride', 9600, X(131, 104, 20, 7), 'Fast bunch, two sprint primes.'),
-    '-6': act('XMB Mixed Ride', 4800, X(92, 72, 15, 5), 'Magic Buckets: filled all three buckets with hill repeats.'),
-    '-7': act('Yarra Boulevard Endurance', 7200, X(84, 80, 4, 0), 'Steady zone 2.'),
-    '-5': act('Dandenong Ranges Climb Loop', 8100, X(118, 94, 19, 5), 'Outdoor group ride, 1,420 m climbing with two threshold climbs.'),
-    '-4': act('Active Recovery Spin - 45', 2700, X(26, 26, 0, 0), 'Indoor recovery spin, HR under 120 bpm.'),
-    '-3': act('SMART - Closer to the Edge - 75', 4500, X(88, 68, 16, 4), 'Breakthrough on the final 4-minute ramp.', { breakthrough: true }),
-    '-2': act('Beach Road Tempo Paceline', 6600, X(96, 81, 12, 3), 'Fast morning paceline at a steady 235 W NP.'),
+  // Demo calendar built from a weekly routine keyed on the real weekday, so a
+  // "Saturday" ride only ever lands on a Saturday. A few days are deliberately
+  // messy (a missed session, one cut short, an overshoot, a commute on a rest day)
+  // so the calendar shows how it handles real life, not just perfect compliance.
+  const wd = o => dateFromIso(D(o)).getDay(); // 0 = Sunday
+  const RIDES = {
+    tue: [['SMART - Over-Unders - 75', 4500, X(86, 66, 16, 4)], ['SMART - Ronnestad 30/15s - 60', 3600, X(74, 51, 17, 6)]],
+    thu: [['SMART - Closer to the Edge - 75', 4500, X(88, 68, 16, 4)], ['SMART - Sweet Spot Progression - 80', 4800, X(79, 65, 12, 2)]],
+    sun: [['Kinglake Hills Loop', 10800, X(120, 102, 14, 4)], ['Dandenong Ranges Climb Loop', 8100, X(110, 92, 14, 4)]],
   };
-  const ahead = {
-    1: planW('demo-endurance-60', 3600), 2: planW('demo-sweetspot-80', 4800),
-    3: plan('XMB Endurance Ride', 5460, X(100, 100, 0, 0), 'Xert Magic Buckets: ride to the target at your own pace.'),
-    7: plan('XMB Mixed Ride', 4800, X(95, 75, 15, 5), 'Xert Magic Buckets: fill Low, High and Peak in any order.'),
-    10: plan('XMB Endurance Ride', 5460, X(100, 100, 0, 0), 'Xert Magic Buckets: ride to the target at your own pace.'),
-    14: plan('XMB Endurance Ride', 6300, X(115, 115, 0, 0), 'Xert Magic Buckets: longer endurance target.'),
-    4: plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'High-volume endurance with sprint efforts.'),
-    5: planW('demo-polar-75', 4500), 6: planW('demo-micro-75', 4500), 8: planW('demo-sweetspot-80', 4800),
-    9: planW('demo-endurance-60', 3600), 11: plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'Weekend group ride.'),
-    12: planW('demo-polar-75', 4500), 13: planW('demo-ronnestad-60', 3600), 15: planW('demo-gorillas-90', 5400),
-    16: planW('demo-endurance-60', 3600), 18: plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'Weekend group ride.'),
-    19: planW('demo-polar-75', 4500), 20: planW('demo-micro-75', 4500),
+  const seen = {};
+  const nth = k => (seen[k] = (seen[k] ?? -1) + 1);
+  // Past: offset -> { target, planned, completed }
+  const pastDays = {};
+  for (let o = -CAL_PAST; o < 0; o++) {
+    const w = wd(o);
+    let target = xssZero(), planned = [], completed = [];
+    const sc = (x, f, extra) => X(Math.round(x.total * f), Math.round(x.low * f), Math.round(x.high * (extra?.h ?? f)), Math.round(x.peak * (extra?.p ?? f)));
+    if (w === 1) { // Monday: rest
+      if (nth('mon') === 0) completed = [act('Commute', 1800, X(16, 16, 0, 0), 'Ride to work. Not planned, but Xert still counts it.')];
+    } else if (w === 2 || w === 4) { // Tue / Thu: structured sessions
+      const key = w === 2 ? 'tue' : 'thu', n = nth(key), [name, dur, x] = RIDES[key][n % 2];
+      target = x; planned = [plan(name, dur, x, 'Planned session.')];
+      if (key === 'tue' && n === 0) completed = []; // missed
+      else if (key === 'thu' && n === 0) completed = [act(name, 2700, sc(x, 0.58, { h: 0.5, p: 0.25 }), 'Cut short after the second set, legs were flat.')];
+      else if (key === 'thu') completed = [act(name, dur, X(x.total + 3, x.low + 1, x.high, x.peak + 2), 'Breakthrough on the final 4-minute ramp.', { breakthrough: true })];
+      else completed = [act(name, dur, sc(x, 0.96, { h: 0.94, p: 1 }), 'Solid session, all intervals completed.')];
+    } else if (w === 3) { // Wednesday: Magic Buckets endurance
+      const x = X(100, 100, 0, 0);
+      target = x; planned = [plan('XMB Endurance Ride', 5460, x, 'Xert Magic Buckets: ride to the target at your own pace.')];
+      completed = [act('XMB Endurance Ride', 5160, X(93, 90, 3, 0), 'Magic Buckets ride: low bucket mostly filled on the Beach Road loop.')];
+    } else if (w === 5) { // Friday: recovery
+      target = X(25, 25, 0, 0);
+      completed = [act('Active Recovery Spin - 40', 2400, X(22, 22, 0, 0), 'Indoor recovery spin, HR under 120 bpm.')];
+    } else if (w === 6) { // Saturday bunch
+      target = X(120, 96, 18, 6);
+      completed = [act('Saturday Bunch Ride', 9600, X(138, 106, 23, 9), 'Fast bunch, two sprint primes. Went over target.')];
+    } else { // Sunday long ride
+      const [name, dur, x] = RIDES.sun[nth('sun') % 2];
+      target = x; completed = [act(name, dur, X(x.total + 14, x.low + 6, x.high + 6, x.peak + 2), 'Long ride with the club.')];
+    }
+    pastDays[o] = { target, planned, completed };
+  }
+  const past = {};
+  for (const [o, d] of Object.entries(pastDays)) d.completed.forEach(a => { a.path = `demo-act${o}`; past[o] = a; });
+
+  const FUT = {
+    2: ['demo-ronnestad-60', 3600, 'demo-micro-75', 4500, 'demo-gorillas-90', 5400],
+    4: ['demo-sweetspot-80', 4800, 'demo-gorillas-90', 5400],
+    0: ['demo-polar-75', 4500],
   };
-  for (const [o, a] of Object.entries(past)) a.path = `demo-act${o}`;
+  const futN = {};
+  const aheadFor = o => {
+    const w = wd(o);
+    if (w === 1) return null; // Monday rest
+    if (w === 3) return plan('XMB Endurance Ride', 5460, X(100, 100, 0, 0), 'Xert Magic Buckets: ride to the target at your own pace.');
+    if (w === 5) return (futN[5] = (futN[5] ?? -1) + 1) % 2 ? null : planW('demo-endurance-60', 3600);
+    if (w === 6) return plan('Saturday Bunch Ride', 9900, X(136, 108, 21, 7), 'Weekend group ride.');
+    if (w === 0 && (futN[0] = (futN[0] ?? -1) + 1) % 2) return plan('XMB Mixed Ride', 6300, X(115, 95, 15, 5), 'Xert Magic Buckets: fill Low, High and Peak in any order.');
+    const opts = FUT[w], n = (futN['w' + w] = (futN['w' + w] ?? -1) + 1) % (opts.length / 2);
+    return planW(opts[n * 2], opts[n * 2 + 1]);
+  };
   const days = [];
   for (let o = -CAL_PAST; o <= CAL_FUTURE; o++) {
-    const a = past[o], p = ahead[o];
-    if (o < 0) {
-      const isX = a && /^XMB/.test(a.name);
-      const tgt = isX ? (a.name.includes('Mixed') ? X(95, 75, 15, 5) : X(100, 100, 0, 0)) : a ? X(Math.round(a.xss.total * 1.05), Math.round(a.xss.low * 1.05), a.xss.high, a.xss.peak) : xssZero();
-      days.push({ date: D(o), target: tgt, planned: isX ? [plan(a.name, a.duration, tgt, a.description)] : [], completed: a ? [a] : [] });
-    }
+    if (o < 0) days.push({ date: D(o), ...pastDays[o] });
     else if (o === 0) days.push({ date: D(0), target: X(84, 66, 14, 4), planned: [planW('demo-gorillas-90', 5400)], completed: done ? [act(sets['demo-gorillas-90'].name, 5400, X(84, 66, 14, 4), 'Logged in demo mode.')] : [] });
-    else days.push({ date: D(o), target: p ? p.xss : xssZero(), planned: p ? [p] : [], completed: [] });
+    else { const p = aheadFor(o); days.push({ date: D(o), target: p ? p.xss : xssZero(), planned: p ? [p] : [], completed: [] }); }
   }
 
   return {
@@ -1189,10 +1243,10 @@ function statusStyle(f) {
 function starsHtml(v, color) {
   if (v == null) return '';
   v = Math.max(0, Math.min(5, v));
-  let h = `<span class="stars" style="--sc:${color}" title="${v.toFixed(2)} stars">`;
+  let h = `<span class="stars" style="--sc:${color}" role="img" aria-label="${v.toFixed(2)} out of 5 stars" title="${v.toFixed(2)} out of 5 stars">`;
   for (let i = 1; i <= 5; i++) {
     const pct = Math.round(Math.max(0, Math.min(1, v - (i - 1))) * 100);
-    h += `<span class="star">★<span style="width:${pct}%">★</span></span>`;
+    h += `<span class="star" aria-hidden="true">★<span style="width:${pct}%">★</span></span>`;
   }
   return h + '</span>';
 }
@@ -1201,12 +1255,21 @@ function starsHtml(v, color) {
    SIGNATURE HELPERS
    ===================================================================== */
 function effectiveSig() { return state.model.signature; }
+// TP + HIE/t on its own never drops to TP (at 60 min it still adds HIE/3600, about
+// 6 W), which breaks the meaning of TP as roughly the power you can hold for an hour.
+// So the HIE term is anchored to reach zero at 60 min, and beyond that power eases
+// below TP. Capped at PP for very short efforts.
+const TP_SEC = 3600;
 function estPower(sig, sec) {
-  if (sig.tp == null || sig.hie == null) return null;
-  const p = sig.tp + (sig.hie * 1000) / sec;
+  if (sig.tp == null || sig.hie == null || !(sec > 0)) return null;
+  const p = sec >= TP_SEC
+    ? sig.tp * (TP_SEC / sec) ** 0.07
+    : sig.tp + sig.hie * 1000 * (1 / sec - 1 / TP_SEC);
   return sig.pp != null ? Math.min(sig.pp, p) : p;
 }
 function wattScale() { return 1; }
+// Show weight as Xert stores it (72.5 stays 72.5, not 73)
+const fmtKg = w => w == null ? '—' : String(round(w, 1));
 
 /* =====================================================================
    RENDERING
@@ -1227,6 +1290,18 @@ function renderChrome() {
     $('statusText').innerHTML = `<span class="off">● Offline</span> · showing last sync${at ? ` (${new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })})` : ''}`;
     $('statusAction').textContent = ''; return;
   }
+  const se = state.syncError;
+  if (se && !state.syncing) {
+    const shown = state.mode === 'live' ? `showing last sync${at ? ` (${new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })})` : ''}` : 'showing demo data';
+    $('statusText').innerHTML = se.partial
+      ? `<span class="demo">● Synced with gaps</span> · ${esc(se.msg)}, see Sync diagnostics`
+      : `<span class="off">● Sync failed</span> · ${esc(se.msg)} · ${shown}`;
+    $('statusText').setAttribute('role', 'alert');
+    $('statusAction').textContent = se.partial ? 'Details' : se.expired ? 'Reconnect' : 'Retry';
+    $('statusAction').onclick = se.partial || se.expired ? () => switchTab('settings') : syncNow;
+    return;
+  }
+  $('statusText').removeAttribute('role');
   if (state.mode === 'live') {
     $('statusText').innerHTML = `<span class="live">● Live</span> · <b>${esc(who || 'Connected')}</b>${at ? ` · synced ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`;
     $('statusAction').textContent = state.syncing ? '' : 'Sync';
@@ -1242,7 +1317,7 @@ function renderHome(m) {
   const s = m.status, st = statusStyle(s.freshness);
   $('formIco').style.background = st.color;
   $('statusTitle').innerHTML = `<span style="color:${st.color}">${esc(s.freshness || '—')}</span>${starsHtml(s.stars, st.color)}`;
-  $('levelLine').textContent = [s.level, s.stars != null ? `${round(s.stars, 2)}★` : null, s.trainingLoad != null ? `TL ${fx(s.trainingLoad)}` : null, s.recoveryLoad != null ? `RL ${fx(s.recoveryLoad)}` : null].filter(Boolean).join(' · ');
+  $('levelLine').textContent = [s.level, s.stars != null ? `${round(s.stars, 2)} of 5 stars` : null, s.trainingLoad != null ? `Training load (TL) ${fx(s.trainingLoad)}` : null, s.recoveryLoad != null ? `Recovery load (RL) ${fx(s.recoveryLoad)}` : null].filter(Boolean).join(' · ');
   const pill = $('statusPill');
   pill.style.color = st.color; pill.style.borderColor = `color-mix(in srgb, ${st.color} 40%, transparent)`; pill.style.background = `color-mix(in srgb, ${st.color} 12%, var(--card))`;
   $('statusPillText').textContent = s.freshnessFeedback || st.pill;
@@ -1263,7 +1338,7 @@ function renderHome(m) {
 
   const g = effectiveSig();
   $('valTP').textContent = fx(g.tp);
-  $('tpPerKg').textContent = g.tp && m.user.weight ? `${(g.tp / m.user.weight).toFixed(2)} W/kg · ${fx(m.user.weight)} kg` : '';
+  $('tpPerKg').textContent = g.tp && m.user.weight ? `${(g.tp / m.user.weight).toFixed(2)} W/kg · ${fmtKg(m.user.weight)} kg` : '';
   $('valHIE').textContent = g.hie != null ? round(g.hie, 1) : '—';
   $('valPP').textContent = fx(g.pp);
   $('val20').textContent = fx(estPower(g, 1200));
@@ -1369,7 +1444,7 @@ function bucketsHtml(target, done, sig) {
 
 function renderChart(detail, sig, wo) {
   const box = $('chartBox');
-  $('chartReadout').textContent = 'Tap a bar for details';
+  $('chartReadout').textContent = 'Tap, hover or Tab to a bar for details';
   $('chartLabel').textContent = 'Interval profile';
   if (!detail) {
     const daily = state.model?.xss?.daily;
@@ -1393,7 +1468,7 @@ function renderChart(detail, sig, wo) {
     const w = (s.sec / detail.totalSec) * W;
     const [fill, stroke] = colors[zoneFor(s.watts, sig)];
     const yy = y(s.watts || 0);
-    rects += `<rect class="seg" data-i="${i}" x="${x.toFixed(2)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, w - (w > 3 ? 0.7 : 0)).toFixed(2)}" height="${(base - yy).toFixed(1)}" rx="${w > 4 ? 1.2 : 0}" style="fill:${fill};stroke:${stroke}" stroke-width="${w > 3 ? 0.8 : 0}"/>`;
+    rects += `<rect class="seg" data-i="${i}" tabindex="0" role="button" aria-label="${esc(s.label)}${s.rep ? ' ' + esc(s.rep) : ''}, ${s.sec < 60 ? s.sec + ' seconds' : fmtDur(s.sec)} at ${fx(s.watts)} watts" x="${x.toFixed(2)}" y="${yy.toFixed(1)}" width="${Math.max(0.5, w - (w > 3 ? 0.7 : 0)).toFixed(2)}" height="${(base - yy).toFixed(1)}" rx="${w > 4 ? 1.2 : 0}" style="fill:${fill};stroke:${stroke}" stroke-width="${w > 3 ? 0.8 : 0}"/>`;
     x += w;
   });
   let tpLine = '';
@@ -1405,7 +1480,7 @@ function renderChart(detail, sig, wo) {
   box.querySelectorAll('rect.seg').forEach(r => {
     const s = segs[+r.dataset.i];
     const show = () => { $('chartReadout').textContent = `${s.label}${s.rep ? ' ' + s.rep : ''} · ${s.sec < 60 ? s.sec + 's' : fmtDur(s.sec)} @ ${fx(s.watts)} W${sig.tp ? ` (${Math.round(s.watts / sig.tp * 100)}%)` : ''}`; };
-    r.addEventListener('click', show); r.addEventListener('mouseenter', show);
+    r.addEventListener('click', show); r.addEventListener('mouseenter', show); r.addEventListener('focus', show);
   });
 }
 
@@ -1466,7 +1541,7 @@ function renderCalendar(m) {
       const act = d.completed.length ? sumXss(d.completed) : xssZero();
       table = head + (tgt?.total > 0 ? xrow('Target', tgt, 'c-mu') : '') + xrow('Actual', act, act.total >= (tgt?.total || 0) * 0.9 ? 'c-gr' : 'c-or');
     }
-    else if (off === 0) table = head + xrow('Done', m.xss.completed || sumXss(d.completed) || xssZero(), 'c-gr') + xrow('Remaining', m.xss.remaining, 'c-or');
+    else if (off === 0) table = head + ((d.planned.length || target?.total) ? xrow('Forecast', d.planned.length ? sumXss(d.planned) : target) : '') + xrow('Done', m.xss.completed || sumXss(d.completed) || xssZero(), 'c-gr') + xrow('Remaining', m.xss.remaining, 'c-or');
     else if (off > 0 && (d.planned.length || target?.total)) table = head + xrow('Forecast', d.planned.length ? sumXss(d.planned) : target);
 
     // A planned session only counts as missed when nothing at all was ridden that day
@@ -1529,7 +1604,7 @@ function scrollToToday(smooth = true) {
 /* ---------- Signature page ---------- */
 function renderSignaturePage(m) {
   const sig = m.signature;
-  const rows = [[60, '1 min'], [180, '3 min'], [300, '5 min'], [480, '8 min'], [1200, '20 min'], [3600, '60 min']];
+  const rows = [[60, '1 min'], [180, '3 min'], [300, '5 min'], [480, '8 min'], [1200, '20 min'], [3600, '60 min'], [7200, '2 h']];
   $('pdTable').innerHTML = `<tr><td>Duration</td><td>Power</td><td>W/kg</td></tr>` + rows.map(([sec, l]) => {
     const p = estPower(sig, sec);
     return `<tr><td>${l}</td><td>${fx(p)} W</td><td>${p != null && m.user.weight ? (p / m.user.weight).toFixed(2) : '—'}</td></tr>`;
@@ -1773,7 +1848,7 @@ function saveAndConnect() {
   if (/^xk_/.test(id)) { toast('xk_ is the script Client Key. Use the xa_ client ID of your own app.', true); return; }
   saveCfg(); login();
 }
-function useDemo() { saveCfg(); LS.set('mode', 'demo'); loadDemo(); switchTab('home'); toast('Showing demo data. Tap Sync to load your Xert data again.'); }
+function useDemo() { saveCfg(); state.syncError = null; LS.set('mode', 'demo'); loadDemo(); switchTab('home'); toast('Showing demo data. Tap Sync to load your Xert data again.'); }
 function copyText(t, msg) { navigator.clipboard?.writeText(t).then(() => toast(msg), () => toast('Copy failed.', true)); }
 function toggleDemoComplete() { state.demoDone = !state.demoDone; loadDemo(); toast(state.demoDone ? 'Logged in demo mode.' : 'Reverted.'); }
 function toast(msg, err = false) {
@@ -2127,15 +2202,15 @@ function rng(seed) { return () => { seed = (seed * 1664525 + 1013904223) % 42949
 function demoHistory(pastActs) {
   const r = rng(42), pts = [];
   let tp = 258, hie = 20.6, pp = 1065, tl = 70, rl = 55;
-  const btDays = new Set([-318, -262, -201, -149, -97, -58, -31, -3]);
-  const names = ['Endurance Ride', 'SMART - Over-Unders - 75', 'Coffee Ride', 'Saturday Bunch Ride', 'Hill Repeats', 'Recovery Spin', 'SMART - Sweet Spot - 80', 'Tempo Loop'];
+  const btDays = new Set([-318, -262, -201, -149, -97, -58, -31]);
+  const names = ['Endurance Ride', 'SMART - Over-Unders - 75', 'Coffee Ride', 'Group Ride', 'Hill Repeats', 'Recovery Spin', 'SMART - Sweet Spot - 80', 'Tempo Loop'];
   for (let o = -365; o <= -1; o++) {
     const real = pastActs[o];
     const ride = real || (o < -14 && r() < 0.68);
     let xss = 0;
     if (ride) {
       xss = real ? real.xss.total : Math.round(35 + r() * 105);
-      if (btDays.has(o)) { tp += 2 + Math.round(r() * 3); hie += +(r() * 0.8).toFixed(1); pp += Math.round(r() * 15); }
+      if (btDays.has(o) || real?.breakthrough) { tp += 2 + Math.round(r() * 3); hie += +(r() * 0.8).toFixed(1); pp += Math.round(r() * 15); }
       else if (r() < 0.06) { tp -= 1; } // small decay
     }
     tl += (xss - tl) / 42 * 7 / 6; rl += (xss - rl) / 7;

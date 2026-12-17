@@ -54,6 +54,11 @@ Localhost only works on the computer running it. To use it on your phone, host t
 - The app was tested end to end in a headless browser against a mock Xert server: PKCE sign-in, token refresh, parallel sync, calendar fallback, suggestion preview and HTML escaping.
 - It has **not** yet run against your real Xert account. The docs did not show complete field lists for `/oauth/v2/calendar` and `/oauth/v2/workout/{path}`, so those readers accept several likely shapes (including the v1 names `xss/xlss/xhss/xpss` and `workout[]` sets with `power`, `duration`, `interval_count`, `power_rest`, `duration_rest`). If a tile shows "—" after you connect, open **Sync diagnostics**: it shows the exact JSON Xert returned, which is what to adjust the reader for.
 
+## Changes
+
+- **Build 36:** estimated max power no longer goes above TP at 60 minutes (the HIE term is anchored to zero at 60 min, and longer durations ease below TP); weight shown to 0.1 kg as Xert stores it; Today in the calendar shows its forecast like other days; a "What do these numbers mean?" glossary (TL, RL, stars, L/H/P, signature); screen-reader text for the star rating and keyboard access to the interval chart; a visible status when a sync fails, partly fails or the sign-in expires; notes on what's stored on the device and on the daily-job token's scope and how to turn it off; demo data that follows real weekdays and includes a missed session, a cut-short ride, an over-target ride and an unplanned commute.
+- Full history: the repo's commit log.
+
 ## Files
 
 - `index.html`: the whole app
