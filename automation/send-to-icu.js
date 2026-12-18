@@ -7,7 +7,7 @@ const core = require('../xert-core.js');
 
 const env = k => (process.env[k] || '').trim();
 const XERT = env('XERT_API_BASE') || 'https://www.xertonline.com';
-const CLIENT_ID = env('XERT_CLIENT_ID') || 'xa_e01369b9527570e1e6177ec55b988487';
+const CLIENT_ID = env('XERT_CLIENT_ID');
 const DAYS = Math.min(28, Math.max(1, +env('ICU_DAYS') || 14));
 const TIME = /^\d{1,2}:\d{2}$/.test(env('ICU_START_TIME')) ? env('ICU_START_TIME') : '07:00';
 const ATHLETE = env('ICU_ATHLETE_ID') || '0';
@@ -16,6 +16,7 @@ const mask = v => { if (v) console.log(`::add-mask::${v}`); };
 async function main() {
   const refresh = env('XERT_REFRESH_TOKEN'), icuKey = env('ICU_API_KEY');
   if (!refresh || !icuKey) throw new Error('Missing secrets: XERT_REFRESH_TOKEN and ICU_API_KEY are required.');
+  if (!CLIENT_ID) throw new Error('Missing variable: XERT_CLIENT_ID (the xa_ client ID the app signed in with) is required.');
   mask(refresh); mask(icuKey);
 
   // 1. New access token. Xert rotates refresh tokens, so save the new one straight away.
