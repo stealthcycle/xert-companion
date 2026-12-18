@@ -690,9 +690,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 /* =====================================================================
    CONFIG & STORAGE
    ===================================================================== */
-// Built-in public client ID so friends can just tap Connect. A client ID is not a secret:
-// sign-in uses PKCE and no client secret is ever sent or stored.
-const DEFAULT_CLIENT_ID = 'xa_e01369b9527570e1e6177ec55b988487';
+// No client ID is built in: each person pastes the xa_ ID of their own Xert "My App" in Sync.
+// A hosted copy can set one here so friends can just tap Connect (it isn't a secret: sign-in uses PKCE).
+const DEFAULT_CLIENT_ID = '';
 const DEFAULTS = {
   clientId: DEFAULT_CLIENT_ID,
   apiBase: 'https://www.xertonline.com',
@@ -1745,7 +1745,9 @@ function showActionToken() {
   $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
   $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">Daily automatic send</span><h3 class="wo-title" style="margin-top:6px">Your token for GitHub</h3></div><button class="btn btn-soft" onclick="state.actionToken=null;closeSheet()">Close</button></div>
     <p class="sub" style="margin-top:.6rem">Copy this and paste it into the GitHub secret <b>XERT_REFRESH_TOKEN</b>. It's shown once and isn't saved in the app. Treat it like a password.</p>
-    <div class="copyrow" style="margin-top:.7rem"><input id="actTok" readonly value="${esc(t)}" /><button class="btn btn-primary" onclick="copyText($('actTok').value, 'Token copied.')">Copy</button></div>`;
+    <div class="copyrow" style="margin-top:.7rem"><input id="actTok" readonly value="${esc(t)}" /><button class="btn btn-primary" onclick="copyText($('actTok').value, 'Token copied.')">Copy</button></div>
+    <p class="sub" style="margin-top:.9rem">The token only works with the client ID it was issued to, so also add this as the GitHub variable <b>XERT_CLIENT_ID</b>.</p>
+    <div class="copyrow" style="margin-top:.7rem"><input id="actCid" readonly value="${esc(cfg().clientId)}" /><button class="btn btn-soft" onclick="copyText($('actCid').value, 'Client ID copied.')">Copy</button></div>`;
 }
 
 function forgetIcu() { LS.del('icu'); fillIcu(); toast('intervals.icu key removed from this device.'); }
@@ -1784,7 +1786,7 @@ function renderSettings() {
   const connected = !!LS.get('token'), c = cfg();
   $('disconnectBtn').classList.toggle('hidden', !connected);
   $('connInfo').textContent = connected
-    ? `Connected to Xert${c.clientId === DEFAULT_CLIENT_ID ? "" : " with your own client ID"}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
+    ? `Connected to Xert${DEFAULT_CLIENT_ID && c.clientId !== DEFAULT_CLIENT_ID ? " with your own client ID" : ""}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
     : (c.clientId ? 'Not connected. Tap Save & authorise.' : 'Add your client ID to connect. Until then the app shows demo data.');
 }
 function fillSettings() {
