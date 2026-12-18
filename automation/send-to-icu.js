@@ -16,7 +16,7 @@ const mask = v => { if (v) console.log(`::add-mask::${v}`); };
 async function main() {
   const refresh = env('XERT_REFRESH_TOKEN'), icuKey = env('ICU_API_KEY');
   if (!refresh || !icuKey) throw new Error('Missing secrets: XERT_REFRESH_TOKEN and ICU_API_KEY are required.');
-  if (!CLIENT_ID) throw new Error('Missing variable: XERT_CLIENT_ID (the xa_ client ID the app signed in with) is required.');
+  if (!CLIENT_ID) throw new Error('Missing XERT_CLIENT_ID: add the xa_ client ID the app signed in with as a repo secret or variable.');
   mask(refresh); mask(icuKey);
 
   // 1. New access token. Xert rotates refresh tokens, so save the new one straight away.

@@ -77,7 +77,7 @@ Setup (repo **Settings → Secrets and variables → Actions**):
 | Name | Type | What |
 |---|---|---|
 | `XERT_REFRESH_TOKEN` | Secret | From the app: Sync → Send to intervals.icu → Send automatically every morning → Get token for the daily job |
-| `XERT_CLIENT_ID` | Variable | Your `xa_` client ID, the same one the app signed in with (the token only works with it) |
+| `XERT_CLIENT_ID` | Variable or secret | Your `xa_` client ID, the same one the app signed in with (the token only works with it) |
 | `ICU_API_KEY` | Secret | intervals.icu → Settings → Developer Settings → API key |
 | `GH_PAT` | Secret | Fine-grained GitHub token for this repo with **Secrets: Read and write**. Xert rotates refresh tokens, so the job saves the new one each run |
 | `ICU_ATHLETE_ID` | Variable (optional) | e.g. `i12345`; defaults to the key's own athlete |
