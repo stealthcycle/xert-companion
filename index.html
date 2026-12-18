@@ -1746,7 +1746,7 @@ function showActionToken() {
   $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">Daily automatic send</span><h3 class="wo-title" style="margin-top:6px">Your token for GitHub</h3></div><button class="btn btn-soft" onclick="state.actionToken=null;closeSheet()">Close</button></div>
     <p class="sub" style="margin-top:.6rem">Copy this and paste it into the GitHub secret <b>XERT_REFRESH_TOKEN</b>. It's shown once and isn't saved in the app. Treat it like a password.</p>
     <div class="copyrow" style="margin-top:.7rem"><input id="actTok" readonly value="${esc(t)}" /><button class="btn btn-primary" onclick="copyText($('actTok').value, 'Token copied.')">Copy</button></div>
-    <p class="sub" style="margin-top:.9rem">The token only works with the client ID it was issued to, so also add this as the GitHub variable <b>XERT_CLIENT_ID</b>.</p>
+    <p class="sub" style="margin-top:.9rem">The token only works with the client ID it was issued to, so also add this to GitHub as <b>XERT_CLIENT_ID</b> (a secret or a variable).</p>
     <div class="copyrow" style="margin-top:.7rem"><input id="actCid" readonly value="${esc(cfg().clientId)}" /><button class="btn btn-soft" onclick="copyText($('actCid').value, 'Client ID copied.')">Copy</button></div>`;
 }
 
