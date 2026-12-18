@@ -1,0 +1,43 @@
+name: Update widget data
+
+on:
+  schedule:
+    # Every 30 minutes. GitHub can start scheduled runs late when it is busy.
+    - cron: '7,37 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Shares a group with the intervals.icu job: both rotate the same Xert refresh token,
+# so they must never run at the same time.
+concurrency:
+  group: xert-token
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      TZ: Australia/Melbourne
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read today from Xert
+        run: node automation/widget-data.js
+        env:
+          XERT_REFRESH_TOKEN: ${{ secrets.XERT_REFRESH_TOKEN }}
+          XERT_CLIENT_ID: ${{ secrets.XERT_CLIENT_ID || vars.XERT_CLIENT_ID }}
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+      - name: Publish to the widget-data branch
+        run: |
+          cd widget-data
+          git init -q -b widget-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add today.json
+          git commit -q -m "Widget data $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" widget-data

@@ -85,3 +85,13 @@ Setup (repo **Settings → Secrets and variables → Actions**):
 | `ICU_START_TIME` | Variable (optional) | Start time when Xert has none, default `07:00` |
 
 GitHub pauses scheduled workflows in repos with no activity for 60 days; re-enable it from the Actions tab if that happens.
+
+## Android home screen widget data
+
+A second GitHub Action (`.github/workflows/widget-data.yml`) runs every 30 minutes and writes a small summary of today to `today.json` on the `widget-data` branch: the workout of the day (name, length, XSS), today's XSS target, done and remaining (Low / High / Peak), training status (freshness, stars, level) and form, plus XFAI's reason for today's target. The Claude home screen widget "Xert Today" reads it from
+`https://raw.githubusercontent.com/stealthcycle/xert-companion/widget-data/today.json`.
+
+- It reuses the `XERT_REFRESH_TOKEN`, `XERT_CLIENT_ID` and `GH_PAT` secrets of the intervals.icu job. No token is ever written to the file.
+- Both jobs share the `xert-token` concurrency group, because Xert rotates the refresh token on every use and two runs at once would invalidate each other's token.
+- The repo is public, so this summary is publicly readable by anyone who has the address. It holds training numbers only, no name or account details.
+- Run it by hand from the Actions tab to fill the widget right away.
