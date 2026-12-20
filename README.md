@@ -5,7 +5,7 @@ A personal, mobile-first training dashboard backed by Xert's official API (v2). 
 - **Home:** freshness and star rating, focus target, XSS done and remaining (Low / High / Peak), XFAI's reason for today's target, your fitness signature (TP, HIE, PP, estimated 20-minute power, LTP), and the recommended session with its interval profile and alternatives (tap to preview).
 - **Calendar:** a scrolling feed of the past 14 days, today and the next 21 days. Past days show what you rode with actual XSS and breakthroughs, today shows done and remaining, and future days show planned workouts with forecast XSS. "Load" puts a planned workout on Home with its interval chart.
 - **Fitness:** trend charts of TP, HIE and PP over 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
-- **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused.
+- **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused, plus a route map for outdoor rides. Xert only keeps GPS for rides recorded with its EBC app or sent by Hammerhead, so for other rides the app finds the same ride in intervals.icu (using the API key saved under **Send to intervals.icu**) and draws its GPS track. Rides that reached intervals.icu from Strava have no GPS there, because Strava doesn't allow intervals.icu to share it. Map images come from OpenStreetMap.
 - **Offline:** a service worker keeps the app itself available offline, and your last sync is stored on the device, so it opens without a connection and shows when it was last synced.
 - **Sync:** client ID and connection settings, plus diagnostics with the raw JSON from every API call.
 
@@ -26,6 +26,8 @@ It is one static page with no build step, no server code and no third-party scri
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
   - On demand: `GET /oauth/v2/activity/{path}?include_session_data=1&resolution=5` when you open a ride
+  - On demand, for the route map when the ride's streams have no GPS: `GET /oauth/activity/{path}/analysis?include_streams=1&resolution=5` (Xert's recorded columns, GPS included for EBC and Hammerhead rides)
+  - Then, only if an intervals.icu key is saved: intervals.icu `GET /api/v1/athlete/{id}/activities?oldest=…&newest=…` and `GET /api/v1/activity/{id}/streams.json?types=latlng`
 - It re-syncs when opened if the last sync is older than 10 minutes, or when you tap **Sync**.
 
 ## Setup (5 minutes)
@@ -56,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 37:** route map on ride details, from Xert's GPS when it has it and otherwise from intervals.icu, drawn on OpenStreetMap tiles (dimmed in dark mode). The demo's outdoor rides show a sample loop.
 - **Build 36:** estimated max power no longer goes above TP at 60 minutes (the HIE term is anchored to zero at 60 min, and longer durations ease below TP); weight shown to 0.1 kg as Xert stores it; Today in the calendar shows its forecast like other days; a "What do these numbers mean?" glossary (TL, RL, stars, L/H/P, signature); screen-reader text for the star rating and keyboard access to the interval chart; a visible status when a sync fails, partly fails or the sign-in expires; notes on what's stored on the device and on the daily-job token's scope and how to turn it off; demo data that follows real weekdays and includes a missed session, a cut-short ride, an over-target ride and an unplanned commute.
 - Full history: the repo's commit log.
 

@@ -332,6 +332,13 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 .grab { width: 2.5rem; height: .3rem; border-radius: 99px; background: var(--line2); margin: 0 auto .75rem; }
 .sheet-h { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .close-btn { border: 1.5px solid var(--line); background: var(--sub); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .85rem; flex: none; }
+.rmap { position: relative; height: 230px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); margin-top: .5rem; }
+.rmap .tiles { position: absolute; inset: 0; }
+.rmap .tiles img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
+.dark .rmap .tiles { filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.9); }
+.chart > .rmap > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+.rmap .attr { position: absolute; right: 0; bottom: 0; font-size: .65rem; padding: .1rem .35rem; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--muted); border-top-left-radius: 6px; }
+.rmap .attr a { color: inherit; }
 .rstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
 .sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .4rem; margin-top: .6rem; }
 .sf { background: var(--sub); border: 1px solid var(--line); border-radius: 12px; padding: .4rem .6rem; }
@@ -630,7 +637,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <button id="disconnectBtn" class="btn btn-danger" onclick="disconnect()">Disconnect</button>
         </div>
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
-        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, and intervals.icu when you send. Disconnect revokes the token and deletes the saved sync.</p>
+        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, and OpenStreetMap for the map images. Disconnect revokes the token and deletes the saved sync.</p>
       </div>
 
       <div class="card" id="icuCard">
@@ -674,7 +681,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 36 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 37 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -2083,6 +2090,7 @@ async function openRide(ref) {
   const ch = $('ride-power');
   if (ch) drawRidePower(ch, data);
   renderDiag();
+  loadRideMap(data, { ...ref, path });
 }
 function closeSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; $('sheet').setAttribute('aria-label', 'Ride details'); }
 
@@ -2148,9 +2156,160 @@ function rideHtml(a, ref, hadPath) {
     ${xss ? `<div class="xtable" style="margin-top:12px"><div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>${xrow('XSS', xss)}</div>` : ''}
     ${stats.length ? `<div class="rstats">${stats.join('')}</div>` : ''}
     ${hasStreams ? `<div class="chart" style="margin-top:12px"><div class="row"><span>Power and MPA</span><span class="mono c-dim">drag to inspect</span></div><div id="ride-power"></div></div>` : ''}
+    <div id="ride-map-box"></div>
     ${sigRows ? `<div style="margin-top:14px"><div class="eyebrow" style="margin-bottom:6px">Signature after this ride</div><table class="pd-table"><tr class="c-mu" style="font-size:.8rem"><td></td><td>Before</td><td>After</td><td></td></tr>${sigRows}</table></div>` : ''}
     ${a?.description ? `<p class="sub" style="margin-top:12px">${esc(a.description)}</p>` : ''}
     ${extra.length ? `<details style="margin-top:12px"><summary>All summary fields</summary><div class="sf-grid">${extra.map(([k, v]) => `<div class="sf"><span>${esc(k.replace(/_/g, ' '))}</span><b>${esc(typeof v === 'number' ? round(v, 2) : v)}</b></div>`).join('')}</div></details>` : ''}`;
+}
+
+/* ---------- Route map ----------
+   GPS comes from Xert's streams when it has them (Xert keeps GPS only for rides recorded with its
+   EBC app or sent by Hammerhead). Otherwise, if an intervals.icu API key is saved, the same ride is
+   found in intervals.icu by start time and its latlng stream is used. Map tiles are plain images
+   from OpenStreetMap; the route is drawn on top as SVG, so it still shows offline without tiles. */
+const routeCache = {};
+
+function cleanRoute(pts) {
+  const out = [];
+  for (const p of pts || []) {
+    if (!p) continue;
+    let [la, ln] = p; la = num(la); ln = num(ln);
+    if (la == null || ln == null) continue;
+    if (Math.abs(la) > 180 || Math.abs(ln) > 180) { la *= 180 / 2 ** 31; ln *= 180 / 2 ** 31; } // FIT semicircles
+    if (Math.abs(la) > 90 || Math.abs(ln) > 180 || (la === 0 && ln === 0)) continue;
+    out.push([la, ln]);
+  }
+  return out.length >= 2 ? out : null;
+}
+
+function readRoute(a) {
+  const st = a?.streams || a?.session_data || null;
+  if (!st) return null;
+  const LAT = ['lat', 'latitude', 'position_lat', 'lat_deg'], LNG = ['lng', 'lon', 'long', 'longitude', 'position_long', 'position_lon', 'lng_deg'], PAIR = ['latlng', 'latlon', 'position', 'gps'];
+  if (Array.isArray(st)) {
+    const r = st[0] || {}, la = LAT.find(k => k in r), ln = LNG.find(k => k in r), pr = PAIR.find(k => k in r);
+    if (la && ln) return cleanRoute(st.map(x => [x[la], x[ln]]));
+    if (pr) return cleanRoute(st.map(x => Array.isArray(x[pr]) ? x[pr] : [x[pr]?.lat, x[pr]?.lng ?? x[pr]?.lon]));
+    return null;
+  }
+  const col = k => { const v = st[k]?.data || st[k]; return Array.isArray(v) ? v : null; };
+  const la = LAT.map(col).find(Boolean), ln = LNG.map(col).find(Boolean);
+  if (la && ln) return cleanRoute(la.map((v, i) => [v, ln[i]]));
+  for (const k of PAIR) { const v = col(k); if (v) return cleanRoute(v.map(x => Array.isArray(x) ? x : [x?.lat, x?.lng ?? x?.lon])); }
+  return null;
+}
+
+// intervals.icu: find the ride by start time, then read its latlng stream
+async function icuRoute(a, ref) {
+  const c = icuCfg(); if (!c.key) return { why: 'nokey' };
+  const athlete = c.athlete || '0', headers = { Authorization: 'Basic ' + btoa('API_KEY:' + c.key) };
+  const startRaw = a?.start_date || a?.date || ref.iso; if (!startRaw) return { why: 'nomatch' };
+  const day = String(startRaw).length <= 10 ? String(startRaw).slice(0, 10) : localDay(startRaw);
+  const rec = { label: 'intervals.icu map', path: `GET https://intervals.icu/api/v1/athlete/${athlete}/activities?oldest=${day}&newest=${day}`, status: null, ms: 0, body: null };
+  state.diag['intervals.icu map'] = rec;
+  const t0 = performance.now();
+  const lr = await fetch(`https://intervals.icu/api/v1/athlete/${encodeURIComponent(athlete)}/activities?oldest=${day}&newest=${day}`, { headers });
+  rec.status = lr.status; rec.ms = Math.round(performance.now() - t0);
+  if (!lr.ok) return { why: lr.status === 401 || lr.status === 403 ? 'auth' : 'error' };
+  const list = arr(await lr.json());
+  rec.body = list.map(x => ({ id: x.id, name: x.name, start_date_local: x.start_date_local, source: x.source, type: x.type, moving_time: x.moving_time, _note: x._note }));
+  const rides = list.filter(x => x?.id && !/run|walk|swim|hike|weight|yoga|workout$/i.test(x.type || ''));
+  if (!rides.length) return { why: 'nomatch' };
+  const want = String(startRaw).length > 10 ? new Date(startRaw).getTime() : null;
+  const dur = num(a?.summary?.duration ?? a?.duration ?? ref.durationSec);
+  const score = x => {
+    let s = 0;
+    if (want != null && x.start_date) s += Math.abs(new Date(x.start_date).getTime() - want) / 60000; // minutes apart
+    else if (want != null && x.start_date_local) s += Math.abs(new Date(x.start_date_local).getTime() - want) / 60000;
+    if (dur && num(x.elapsed_time ?? x.moving_time)) s += Math.abs(num(x.elapsed_time ?? x.moving_time) - dur) / 60;
+    if (ref.name && x.name === ref.name) s -= 30;
+    return s;
+  };
+  const best = rides.sort((x, y) => score(x) - score(y))[0];
+  if (best._note) return { why: 'strava', id: best.id };
+  const sr = await fetch(`https://intervals.icu/api/v1/activity/${encodeURIComponent(best.id)}/streams.json?types=latlng`, { headers });
+  rec.path += ` → GET /api/v1/activity/${best.id}/streams.json?types=latlng (${sr.status})`;
+  let pts = null;
+  if (sr.ok) {
+    const streams = arr(await sr.json()), ll = streams.find(x => x?.type === 'latlng');
+    if (ll && Array.isArray(ll.data)) pts = cleanRoute(Array.isArray(ll.data2) ? ll.data.map((v, i) => [v, ll.data2[i]]) : ll.data);
+  }
+  if (!pts) { // older/alternative shape: /activity/{id}/map → { latlngs: [[lat, lng], ...] }
+    const mr = await fetch(`https://intervals.icu/api/v1/activity/${encodeURIComponent(best.id)}/map`, { headers }).catch(() => null);
+    if (mr?.ok) { const m = await mr.json().catch(() => null); pts = cleanRoute(m?.latlngs || m?.latlng); }
+  }
+  if (!pts) return { why: /strava/i.test(best.source || '') ? 'strava' : 'nogps', id: best.id };
+  return { pts, id: best.id, source: 'intervals.icu' };
+}
+
+async function loadRideMap(a, ref) {
+  const box = $('ride-map-box'); if (!box) return;
+  const key = ref.path || ref.iso || ref.name;
+  const frame = (inner, right = '') => `<div class="chart" style="margin-top:12px"><div class="row"><span>Route</span><span class="mono c-dim">${right}</span></div>${inner}</div>`;
+  let r = readRoute(a) ? { pts: readRoute(a), source: state.mode === 'demo' ? 'demo route' : 'Xert' } : (key && routeCache[key]);
+  if (!r && state.mode === 'live' && ref.path) { // Xert's analysis endpoint carries the recorded columns (GPS included) when Xert has them
+    box.innerHTML = frame('<div class="empty" style="padding:1rem 0">Looking for GPS in Xert…</div>');
+    const an = await api(`activity analysis ${ref.path}`, `/oauth/activity/${encodeURIComponent(ref.path)}/analysis?include_streams=1&resolution=5`, { optional: true }).catch(() => null);
+    const pts = readRoute(an) || readRoute(an?.analysis) || readRoute(an?.data);
+    if (pts) { r = { pts, source: 'Xert' }; routeCache[key] = r; }
+    renderDiag();
+  }
+  if (!r && state.mode === 'live') {
+    if (!icuCfg().key) r = { why: 'nokey' };
+    else {
+      box.innerHTML = frame('<div class="empty" style="padding:1rem 0">Loading the map from intervals.icu…</div>');
+      try { r = await icuRoute(a, ref); } catch { r = { why: 'blocked' }; }
+      if (key && r && (r.pts || r.why === 'nogps' || r.why === 'strava')) routeCache[key] = r;
+      renderDiag();
+    }
+  }
+  if (!$('ride-map-box') || $('ride-map-box') !== box) return; // sheet closed or another ride opened
+  if (!r) { box.innerHTML = ''; return; }
+  if (!r.pts) {
+    const msg = {
+      nokey: "Xert didn't share GPS for this ride. Xert's API only includes GPS for rides recorded with Xert's EBC app or sent from a Hammerhead; rides synced from Garmin, Wahoo or Strava come without it. If you use intervals.icu, add its API key under Sync → Send to intervals.icu and the map loads from there.",
+      strava: "This ride reached intervals.icu from Strava, and Strava doesn't let intervals.icu share its GPS. Connect Garmin, Wahoo or another device directly to intervals.icu to get maps.",
+      nogps: 'This ride has no GPS (an indoor ride or a file without location).',
+      nomatch: "Couldn't find this ride in intervals.icu.",
+      auth: 'intervals.icu refused the saved API key, so the map could not load.',
+      blocked: "Couldn't reach intervals.icu for the map. Try again later.",
+      error: "intervals.icu didn't answer for the map. Try again later.",
+    }[r.why] || '';
+    box.innerHTML = msg ? frame(`<p class="sub" style="margin:.4rem 0 0">${esc(msg)}</p>`) : '';
+    return;
+  }
+  const link = r.source === 'intervals.icu' && r.id ? `<a href="https://intervals.icu/activities/${encodeURIComponent(r.id)}" target="_blank" rel="noopener">from intervals.icu</a>` : `from ${esc(r.source)}`;
+  box.innerHTML = frame('<div class="rmap" id="ride-map" role="img" aria-label="Map of the ride route"></div>', link);
+  drawRouteMap($('ride-map'), r.pts);
+}
+
+function drawRouteMap(el, ptsIn) {
+  const step = Math.max(1, Math.floor(ptsIn.length / 1500)), pts = ptsIn.filter((_, i) => i % step === 0 || i === ptsIn.length - 1);
+  const W = el.clientWidth || 320, H = el.clientHeight || 230, pad = 22;
+  // Fractional zoom so the route fills the box: tiles come from the zoom level below and are scaled up
+  const wx = (ln, z) => (ln + 180) / 360 * 256 * 2 ** z;
+  const wy = (la, z) => { const s = Math.sin(la * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
+  let minLa = 90, maxLa = -90, minLn = 180, maxLn = -180;
+  for (const [la, ln] of pts) { minLa = Math.min(minLa, la); maxLa = Math.max(maxLa, la); minLn = Math.min(minLn, ln); maxLn = Math.max(maxLn, ln); }
+  const spanX = Math.max(1e-9, wx(maxLn, 0) - wx(minLn, 0)), spanY = Math.max(1e-9, wy(minLa, 0) - wy(maxLa, 0));
+  const z = Math.max(1, Math.min(16, Math.log2(Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY))));
+  const tz = Math.floor(z), ts = 256 * 2 ** (z - tz), n = 2 ** tz;
+  const cx = (wx(minLn, z) + wx(maxLn, z)) / 2, cy = (wy(minLa, z) + wy(maxLa, z)) / 2;
+  const ox = cx - W / 2, oy = cy - H / 2; // world pixel at the map's top-left
+  let tiles = '';
+  for (let tx = Math.floor(ox / ts); tx <= Math.floor((ox + W) / ts); tx++)
+    for (let ty = Math.max(0, Math.floor(oy / ts)); ty <= Math.min(n - 1, Math.floor((oy + H) / ts)); ty++)
+      tiles += `<img alt="" loading="lazy" decoding="async" onerror="this.remove()" style="left:${(tx * ts - ox).toFixed(1)}px;top:${(ty * ts - oy).toFixed(1)}px;width:${ts.toFixed(1)}px;height:${ts.toFixed(1)}px" src="https://tile.openstreetmap.org/${tz}/${((tx % n) + n) % n}/${ty}.png">`;
+  const xy = ([la, ln]) => `${(wx(ln, z) - ox).toFixed(1)},${(wy(la, z) - oy).toFixed(1)}`;
+  const line = pts.map(xy).join(' '), [sx, sy] = xy(pts[0]).split(','), [ex, ey] = xy(pts[pts.length - 1]).split(',');
+  el.innerHTML = `<div class="tiles">${tiles}</div>
+    <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <polyline points="${line}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
+      <polyline points="${line}" fill="none" stroke="${SERIES.mpa}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+      <circle cx="${ex}" cy="${ey}" r="6" fill="#DC2626" stroke="#fff" stroke-width="2"><title>Finish</title></circle>
+      <circle cx="${sx}" cy="${sy}" r="6" fill="#14935F" stroke="#fff" stroke-width="2"><title>Start</title></circle>
+    </svg>
+    <div class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
 }
 
 function readStreams(a) {
@@ -2233,6 +2392,18 @@ function demoHistory(pastActs) {
   return { from: isoLocal(-365), to: isoLocal(0), points: pts };
 }
 
+// A made-up loop east of Melbourne so the demo shows a map; indoor-looking names get none
+function demoRoute(path, dur) {
+  if (/smart|recovery spin|zwift|indoor/i.test(path + '')) return {};
+  const r = rng(String(path).length * 31 + dur), n = Math.round(dur / 5), lat = [], lng = [];
+  const c = [-37.80 + (r() - .5) * .08, 145.15 + (r() - .5) * .1], R = 0.035 + dur / 3600 * 0.025, ph = r() * 6.28;
+  for (let i = 0; i < n; i++) {
+    const t = i / n * 2 * Math.PI, w = 1 + .22 * Math.sin(3 * t + ph) + .1 * Math.sin(7 * t);
+    lat.push(+(c[0] + R * .75 * w * Math.sin(t)).toFixed(6)); lng.push(+(c[1] + R * w * Math.cos(t) * 1.25).toFixed(6));
+  }
+  return { lat, lng };
+}
+
 function demoActivity(path, ref) {
   const hist = state.raw.history?.points || [];
   const hp = hist.find(p => p.path === path);
@@ -2258,7 +2429,7 @@ function demoActivity(path, ref) {
       max_power: Math.max(...power), work: Math.round(power.reduce((a, b) => a + b, 0) * 5 / 1000), avg_hr: 142, max_hr: 176, avg_cadence: 88,
       elevation_gain: Math.round(dur / 7), difficulty: Math.round(40 + xss.total / 3), focus: 'Breakaway Specialist', breakthrough: !!(cal?.breakthrough || hp?.breakthrough) },
     sig: hp?.signature || sig, prev_sig: prev?.signature || sig, resolution: 5,
-    streams: { power, mpa },
+    streams: { power, mpa, ...demoRoute(`${name} ${path}`, dur) },
   };
 }
 
