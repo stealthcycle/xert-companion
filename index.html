@@ -2247,6 +2247,13 @@ async function loadRideMap(a, ref) {
   const key = ref.path || ref.iso || ref.name;
   const frame = (inner, right = '') => `<div class="chart" style="margin-top:12px"><div class="row"><span>Route</span><span class="mono c-dim">${right}</span></div>${inner}</div>`;
   let r = readRoute(a) ? { pts: readRoute(a), source: state.mode === 'demo' ? 'demo route' : 'Xert' } : (key && routeCache[key]);
+  if (!r && state.mode === 'live' && ref.path) { // Xert's analysis endpoint carries the recorded columns (GPS included) when Xert has them
+    box.innerHTML = frame('<div class="empty" style="padding:1rem 0">Looking for GPS in Xert…</div>');
+    const an = await api(`activity analysis ${ref.path}`, `/oauth/activity/${encodeURIComponent(ref.path)}/analysis?include_streams=1&resolution=5`, { optional: true }).catch(() => null);
+    const pts = readRoute(an) || readRoute(an?.analysis) || readRoute(an?.data);
+    if (pts) { r = { pts, source: 'Xert' }; routeCache[key] = r; }
+    renderDiag();
+  }
   if (!r && state.mode === 'live') {
     if (!icuCfg().key) r = { why: 'nokey' };
     else {
@@ -2260,7 +2267,7 @@ async function loadRideMap(a, ref) {
   if (!r) { box.innerHTML = ''; return; }
   if (!r.pts) {
     const msg = {
-      nokey: 'Xert has no GPS for this ride (it only keeps GPS from its EBC app and Hammerhead). Add your intervals.icu API key under Sync → Send to intervals.icu and the map loads from there.',
+      nokey: "Xert didn't share GPS for this ride. Xert's API only includes GPS for rides recorded with Xert's EBC app or sent from a Hammerhead; rides synced from Garmin, Wahoo or Strava come without it. If you use intervals.icu, add its API key under Sync → Send to intervals.icu and the map loads from there.",
       strava: "This ride reached intervals.icu from Strava, and Strava doesn't let intervals.icu share its GPS. Connect Garmin, Wahoo or another device directly to intervals.icu to get maps.",
       nogps: 'This ride has no GPS (an indoor ride or a file without location).',
       nomatch: "Couldn't find this ride in intervals.icu.",

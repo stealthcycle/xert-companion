@@ -26,7 +26,8 @@ It is one static page with no build step, no server code and no third-party scri
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
   - On demand: `GET /oauth/v2/activity/{path}?include_session_data=1&resolution=5` when you open a ride
-  - On demand, for the route map when Xert has no GPS: intervals.icu `GET /api/v1/athlete/{id}/activities?oldest=…&newest=…` and `GET /api/v1/activity/{id}/streams.json?types=latlng`
+  - On demand, for the route map when the ride's streams have no GPS: `GET /oauth/activity/{path}/analysis?include_streams=1&resolution=5` (Xert's recorded columns, GPS included for EBC and Hammerhead rides)
+  - Then, only if an intervals.icu key is saved: intervals.icu `GET /api/v1/athlete/{id}/activities?oldest=…&newest=…` and `GET /api/v1/activity/{id}/streams.json?types=latlng`
 - It re-syncs when opened if the last sync is older than 10 minutes, or when you tap **Sync**.
 
 ## Setup (5 minutes)
