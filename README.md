@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 40:** a more compact Today screen on phones, so status and the fitness signature fit on the first screen without smaller text: the status card drops its header and moves "What's this?" to the corner, the signature is one row of five tiles (TP, HIE, PP, 20 min, LTP), and the reason for today's target moves into the recommended session card. Tablet and desktop layouts are unchanged.
 - **Build 39:** the route map uses OpenStreetMap tiles again, which need no API key (CARTO's tiles asked for one); dark mode dims and inverts them.
 - **Build 38:** clearer route map: sharper high-resolution CARTO tiles (light Voyager and a real dark style instead of an inverted map), bolder route with a casing, direction arrows, start and finish markers with a legend, a taller map and an Expand button.
 - **Build 37:** route map on ride details, from Xert's GPS when it has it and otherwise from intervals.icu, drawn on OpenStreetMap tiles (dimmed in dark mode). The demo's outdoor rides show a sample loop.
