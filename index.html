@@ -219,6 +219,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 /* Chips */
 .chips { display: inline-flex; gap: .3rem; background: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: .25rem; }
 .chips button { border: 0; background: none; color: var(--muted); font-size: .85rem; font-weight: 700; padding: .35rem .8rem; border-radius: 999px; }
+.chips button { white-space: nowrap; }
 .chips button.on { background: var(--brand); color: #fff; }
 
 /* Calendar */
@@ -444,6 +445,8 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .sig-grid .kpi .kv small { font-size: .55em; margin-left: .05rem; }
   .sig-grid .kpi.big .ks, .sig-grid .sig-delta { font-size: .8rem; margin-top: .1rem; white-space: nowrap; }
   .sig-grid .lbl-full { display: none; } .sig-grid .lbl-ab { display: inline; }
+  #rangeChips .lbl-full { display: none; } #rangeChips .lbl-ab { display: inline; }
+  #rangeChips button { padding: .35rem .75rem; }
 }
 /* very narrow phones (320–360px): focus gets its own row, the status pill wraps under the title */
 @media (max-width: 360px) {
@@ -646,7 +649,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <div class="ico blue"><svg><use href="#i-trend"/></svg></div>
             <div><h2>Fitness trends</h2><p>Your signature after each ride</p></div>
           </div>
-          <div id="rangeChips" class="chips" style="margin-bottom:.75rem"><button data-d="90" onclick="setTrendDays(90)">90 days</button><button data-d="180" onclick="setTrendDays(180)">6 months</button><button data-d="365" onclick="setTrendDays(365)">1 year</button></div>
+          <div id="rangeChips" class="chips" style="margin-bottom:.75rem"><button data-d="7" onclick="setTrendDays(7)" aria-label="7 days"><span class="lbl-full">7 days</span><span class="lbl-ab" aria-hidden="true">7d</span></button><button data-d="30" onclick="setTrendDays(30)" aria-label="30 days"><span class="lbl-full">30 days</span><span class="lbl-ab" aria-hidden="true">30d</span></button><button data-d="90" onclick="setTrendDays(90)" aria-label="90 days"><span class="lbl-full">90 days</span><span class="lbl-ab" aria-hidden="true">90d</span></button><button data-d="180" onclick="setTrendDays(180)" aria-label="6 months"><span class="lbl-full">6 months</span><span class="lbl-ab" aria-hidden="true">6 mo</span></button><button data-d="365" onclick="setTrendDays(365)" aria-label="1 year"><span class="lbl-full">1 year</span><span class="lbl-ab" aria-hidden="true">1 yr</span></button></div>
           <div id="trendsBody"></div>
         </div>
         <div class="card">
@@ -757,7 +760,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 42 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 43 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>

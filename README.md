@@ -4,7 +4,7 @@ A personal, mobile-first training dashboard backed by Xert's official API (v2). 
 
 - **Home:** freshness and star rating, focus target, XSS done and remaining (Low / High / Peak), XFAI's reason for today's target, your fitness signature (TP, HIE, PP, LTP, estimated 20-minute power), and the recommended session with its interval profile and alternatives (tap to preview).
 - **Calendar:** a scrolling feed of the past 14 days, today and the next 21 days. Past days show what you rode with actual XSS and breakthroughs, today shows done and remaining, and future days show planned workouts with forecast XSS. "Load" puts a planned workout on Home with its interval chart.
-- **Fitness:** trend charts of TP, HIE and PP over 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
+- **Fitness:** trend charts of TP, HIE and PP over 7, 30 or 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
 - **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused, plus a route map for outdoor rides. Xert only keeps GPS for rides recorded with its EBC app or sent by Hammerhead, so for other rides the app finds the same ride in intervals.icu (using the API key saved under **Send to intervals.icu**) and draws its GPS track. Rides that reached intervals.icu from Strava have no GPS there, because Strava doesn't allow intervals.icu to share it. Map images come from OpenStreetMap (no key needed).
 - **Offline:** a service worker keeps the app itself available offline, and your last sync is stored on the device, so it opens without a connection and shows when it was last synced.
 - **Sync:** client ID and connection settings, plus diagnostics with the raw JSON from every API call.
@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 43:** Fitness trends add 7-day and 30-day ranges (alongside 90 days, 6 months and 1 year); load, form and the breakthrough list follow the same range.
 - **Build 42:** Today shows one bar for the day's target (done in green, then what's left as Low / High / Peak); each signature tile shows its change over the last 7 days and opens its trend on the Fitness tab when tapped (LTP opens the trends, 20 min opens estimated max power).
 - **Build 41:** smaller, lighter freshness word (Fresh, Very tired…) so it no longer dominates the status card; LTP now comes before 20 min power in the signature.
 - **Build 40:** a more compact Today screen on phones, so status and the fitness signature fit on the first screen without smaller text: the status card drops its header and moves "What's this?" to the corner, the signature is one row of five tiles (TP, HIE, PP, 20 min, LTP), and the reason for today's target moves into the recommended session card. Tablet and desktop layouts are unchanged.
