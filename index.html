@@ -760,7 +760,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 43 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 44 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1446,6 +1446,9 @@ function renderWorkout(m) {
   const isWotd = !state.selected;
   $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Alternative preview');
   $('backToWotd').classList.toggle('hidden', isWotd);
+  // the reason is about today's target: hide it while previewing a workout from another day
+  const otherDay = !isWotd && state.selected.source === 'calendar' && state.selected.ref?.date && localDay(state.selected.ref.date) !== isoLocal(0);
+  $('woReason').classList.toggle('hidden', !m.focus.summary || !!otherDay);
   const detail = wo?.path ? readWorkoutSegments(m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath]) : null;
   if (!wo) {
     const d = m.xss.daily;
