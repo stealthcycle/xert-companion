@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 45:** in the calendar, tapping anywhere on a ride or planned session opens it, the same as its Details or Load button (the buttons stay as the visible cue).
 - **Build 44:** fix: on phones, a workout loaded from another day in the calendar no longer shows today's target reason.
 - **Build 43:** Fitness trends add 7-day and 30-day ranges (alongside 90 days, 6 months and 1 year); load, form and the breakthrough list follow the same range.
 - **Build 42:** Today shows one bar for the day's target (done in green, then what's left as Low / High / Peak); each signature tile shows its change over the last 7 days and opens its trend on the Fitness tab when tapped (LTP opens the trends, 20 min opens estimated max power).
