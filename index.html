@@ -289,6 +289,9 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .load, .detail-btn { background: var(--sub); border: 1.5px solid var(--line); color: var(--ink); font-size: .85rem; font-weight: 700; padding: .4rem .85rem; border-radius: 999px; flex: none; }
 .load { background: var(--brand); border-color: var(--brand); color: #fff; }
 .detail-btn:hover { border-color: var(--brand); }
+.session.tap { cursor: pointer; transition: background .12s; -webkit-tap-highlight-color: transparent; }
+.session.tap:hover { background: color-mix(in srgb, var(--brand) 5%, var(--card)); }
+.session.tap:active { background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
 .nothing { font-size: .9rem; color: var(--muted); font-style: italic; }
 
 /* Fitness */
@@ -760,7 +763,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 43 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 45 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1446,6 +1449,9 @@ function renderWorkout(m) {
   const isWotd = !state.selected;
   $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Alternative preview');
   $('backToWotd').classList.toggle('hidden', isWotd);
+  // the reason is about today's target: hide it while previewing a workout from another day
+  const otherDay = !isWotd && state.selected.source === 'calendar' && state.selected.ref?.date && localDay(state.selected.ref.date) !== isoLocal(0);
+  $('woReason').classList.toggle('hidden', !m.focus.summary || !!otherDay);
   const detail = wo?.path ? readWorkoutSegments(m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath]) : null;
   if (!wo) {
     const d = m.xss.daily;
@@ -1685,7 +1691,7 @@ function renderCalendar(m) {
       const kind = it.kind === 'completed' ? '<span class="kind k-done">Done</span>' : `<span class="kind k-plan">${off < 0 ? 'Missed' : 'Plan'}</span>`;
       const meta = [it.durationSec ? fmtDur(it.durationSec) : null, it.xss ? `<span class="c-or">${fx(it.xss.total)} XSS</span>` : null, it.xss?.low != null ? `<span class="c-low">${fx(it.xss.low)}</span>/<span class="c-high">${fx(it.xss.high)}</span>/<span class="c-peak">${fx(it.xss.peak)}</span>` : null].filter(Boolean).join(' · ');
       const canLoad = it.kind === 'planned' && off >= 0;
-      return `<div class="session"><div style="min-width:0">
+      return `<div class="session${canLoad || it.kind === 'completed' ? ' tap' : ''}"><div style="min-width:0">
           <div class="n">${kind}${esc(it.name)}</div>
           <div class="m">${meta}</div>
           ${it.notes ? `<div class="note">${esc(it.notes)}</div>` : ''}
@@ -1713,6 +1719,11 @@ function renderCalendar(m) {
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough, medal: it.medal });
+  });
+  // the whole session row is a tap target for its Load / Details button (the button stays as the visible cue)
+  feed.querySelectorAll('.session.tap').forEach(row => row.onclick = e => {
+    if (e.target.closest('button, a') || getSelection().toString()) return;
+    row.querySelector('button.load, button.detail-btn')?.click();
   });
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
