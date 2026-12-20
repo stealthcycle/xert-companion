@@ -332,12 +332,15 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 .grab { width: 2.5rem; height: .3rem; border-radius: 99px; background: var(--line2); margin: 0 auto .75rem; }
 .sheet-h { display: flex; justify-content: space-between; align-items: flex-start; gap: .75rem; }
 .close-btn { border: 1.5px solid var(--line); background: var(--sub); border-radius: 999px; padding: .3rem .9rem; font-weight: 700; font-size: .85rem; flex: none; }
-.rmap { position: relative; height: 230px; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); margin-top: .5rem; }
+.rmap { position: relative; height: 280px; transition: height .2s ease; border-radius: 12px; overflow: hidden; background: var(--card); border: 1px solid var(--line); margin-top: .5rem; }
 .rmap .tiles { position: absolute; inset: 0; }
 .rmap .tiles img { position: absolute; max-width: none; user-select: none; -webkit-user-drag: none; }
-.dark .rmap .tiles { filter: invert(1) hue-rotate(180deg) brightness(.88) contrast(.9); }
+.rmap.big { height: min(72vh, 560px); }
+.rmap .expand { position: absolute; top: .5rem; right: .5rem; z-index: 2; font-size: .78rem; font-weight: 700; padding: .3rem .7rem; border-radius: 999px; border: 1px solid var(--line); background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--ink); box-shadow: var(--shadow); }
+.rmap .legend { position: absolute; top: .5rem; left: .5rem; z-index: 2; display: flex; gap: .55rem; font-size: .72rem; font-weight: 700; padding: .25rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--card) 92%, transparent); color: var(--ink2); border: 1px solid var(--line); }
+.rmap .legend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 50%; margin-right: .25rem; vertical-align: -.05rem; border: 1.5px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.25); }
 .chart > .rmap > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; }
-.rmap .attr { position: absolute; right: 0; bottom: 0; font-size: .65rem; padding: .1rem .35rem; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--muted); border-top-left-radius: 6px; }
+.rmap .attr { position: absolute; right: 0; bottom: 0; z-index: 2; font-size: .65rem; padding: .1rem .35rem; background: color-mix(in srgb, var(--card) 80%, transparent); color: var(--muted); border-top-left-radius: 6px; }
 .rmap .attr a { color: inherit; }
 .rstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
 .sf-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: .4rem; margin-top: .6rem; }
@@ -637,7 +640,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <button id="disconnectBtn" class="btn btn-danger" onclick="disconnect()">Disconnect</button>
         </div>
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
-        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, and OpenStreetMap for the map images. Disconnect revokes the token and deletes the saved sync.</p>
+        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, and CARTO for the map images (OpenStreetMap data). Disconnect revokes the token and deletes the saved sync.</p>
       </div>
 
       <div class="card" id="icuCard">
@@ -681,7 +684,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 37 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 38 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1876,6 +1879,7 @@ function toggleTheme() {
   const dark = document.documentElement.classList.toggle('dark');
   try { localStorage.setItem('xc_theme', dark ? 'dark' : 'light'); } catch {}
   applyThemeUi(); if (state.model) render();
+  const rm = $('ride-map'); if (rm?._pts) drawRouteMap(rm, rm._pts);
 }
 function openSettings() { switchTab('settings'); }
 function hideToast() { $('toast').classList.remove('show'); }
@@ -2283,33 +2287,58 @@ async function loadRideMap(a, ref) {
   drawRouteMap($('ride-map'), r.pts);
 }
 
+function toggleRouteMap(btn) {
+  const el = btn.closest('.rmap'); el.classList.toggle('big');
+  setTimeout(() => drawRouteMap(el, el._pts), 210); // after the height transition
+}
+
 function drawRouteMap(el, ptsIn) {
-  const step = Math.max(1, Math.floor(ptsIn.length / 1500)), pts = ptsIn.filter((_, i) => i % step === 0 || i === ptsIn.length - 1);
-  const W = el.clientWidth || 320, H = el.clientHeight || 230, pad = 22;
-  // Fractional zoom so the route fills the box: tiles come from the zoom level below and are scaled up
+  el._pts = ptsIn;
+  const step = Math.max(1, Math.floor(ptsIn.length / 2000)), pts = ptsIn.filter((_, i) => i % step === 0 || i === ptsIn.length - 1);
+  const W = el.clientWidth || 320, H = el.clientHeight || 280, padX = 26, padT = 44, padB = 26;
+  const dark = document.documentElement.classList.contains('dark');
   const wx = (ln, z) => (ln + 180) / 360 * 256 * 2 ** z;
   const wy = (la, z) => { const s = Math.sin(la * Math.PI / 180); return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z; };
   let minLa = 90, maxLa = -90, minLn = 180, maxLn = -180;
   for (const [la, ln] of pts) { minLa = Math.min(minLa, la); maxLa = Math.max(maxLa, la); minLn = Math.min(minLn, ln); maxLn = Math.max(maxLn, ln); }
   const spanX = Math.max(1e-9, wx(maxLn, 0) - wx(minLn, 0)), spanY = Math.max(1e-9, wy(minLa, 0) - wy(maxLa, 0));
-  const z = Math.max(1, Math.min(16, Math.log2(Math.min((W - 2 * pad) / spanX, (H - 2 * pad) / spanY))));
-  const tz = Math.floor(z), ts = 256 * 2 ** (z - tz), n = 2 ** tz;
+  // Fractional zoom so the route fills the box (room left at the top for the legend and button).
+  // Tiles come from the nearest whole zoom as high-resolution (@2x) images, so they stay sharp on phones.
+  const z = Math.max(1, Math.min(16.5, Math.log2(Math.min((W - 2 * padX) / spanX, (H - padT - padB) / spanY))));
+  const tz = Math.min(18, Math.round(z)), ts = 256 * 2 ** (z - tz), n = 2 ** tz;
   const cx = (wx(minLn, z) + wx(maxLn, z)) / 2, cy = (wy(minLa, z) + wy(maxLa, z)) / 2;
-  const ox = cx - W / 2, oy = cy - H / 2; // world pixel at the map's top-left
+  const ox = cx - W / 2, oy = cy - (padT + H - padB) / 2; // world pixel at the map's top-left
+  const style = dark ? 'dark_all' : 'rastertiles/voyager';
   let tiles = '';
   for (let tx = Math.floor(ox / ts); tx <= Math.floor((ox + W) / ts); tx++)
-    for (let ty = Math.max(0, Math.floor(oy / ts)); ty <= Math.min(n - 1, Math.floor((oy + H) / ts)); ty++)
-      tiles += `<img alt="" loading="lazy" decoding="async" onerror="this.remove()" style="left:${(tx * ts - ox).toFixed(1)}px;top:${(ty * ts - oy).toFixed(1)}px;width:${ts.toFixed(1)}px;height:${ts.toFixed(1)}px" src="https://tile.openstreetmap.org/${tz}/${((tx % n) + n) % n}/${ty}.png">`;
-  const xy = ([la, ln]) => `${(wx(ln, z) - ox).toFixed(1)},${(wy(la, z) - oy).toFixed(1)}`;
-  const line = pts.map(xy).join(' '), [sx, sy] = xy(pts[0]).split(','), [ex, ey] = xy(pts[pts.length - 1]).split(',');
+    for (let ty = Math.max(0, Math.floor(oy / ts)); ty <= Math.min(n - 1, Math.floor((oy + H) / ts)); ty++) {
+      const x = ((tx % n) + n) % n, sub = 'abcd'[(x + ty) % 4];
+      tiles += `<img alt="" decoding="async" onerror="this.remove()" style="left:${(tx * ts - ox).toFixed(2)}px;top:${(ty * ts - oy).toFixed(2)}px;width:${(ts + .5).toFixed(2)}px;height:${(ts + .5).toFixed(2)}px" src="https://${sub}.basemaps.cartocdn.com/${style}/${tz}/${x}/${ty}@2x.png">`;
+    }
+  const P = pts.map(([la, ln]) => [wx(ln, z) - ox, wy(la, z) - oy]);
+  const line = P.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+  // Direction arrows every ~90 px along the route
+  let arrows = '', acc = 45;
+  for (let i = 1; i < P.length; i++) {
+    const dx = P[i][0] - P[i - 1][0], dy = P[i][1] - P[i - 1][1], d = Math.hypot(dx, dy);
+    acc += d;
+    if (acc >= 90 && d > 0) { acc = 0; arrows += `<path d="M-3.2,-3.4 L2.6,0 L-3.2,3.4" transform="translate(${P[i][0].toFixed(1)},${P[i][1].toFixed(1)}) rotate(${(Math.atan2(dy, dx) * 180 / Math.PI).toFixed(0)}) scale(1.2)"/>`; }
+  }
+  const [s0, s1] = P[0], [e0, e1] = P[P.length - 1], loop = Math.hypot(e0 - s0, e1 - s1) < 14;
+  const route = '#FC4C02', casing = dark ? '#0B0F1C' : '#FFFFFF';
+  const flag = (x, y) => `<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})"><circle r="8" fill="#fff" stroke="#111" stroke-width="2"/><path d="M-4,-4h4v4h-4zM0,0h4v4h-4z" fill="#111"/><title>Finish</title></g>`;
   el.innerHTML = `<div class="tiles">${tiles}</div>
     <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-      <polyline points="${line}" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>
-      <polyline points="${line}" fill="none" stroke="${SERIES.mpa}" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
-      <circle cx="${ex}" cy="${ey}" r="6" fill="#DC2626" stroke="#fff" stroke-width="2"><title>Finish</title></circle>
-      <circle cx="${sx}" cy="${sy}" r="6" fill="#14935F" stroke="#fff" stroke-width="2"><title>Start</title></circle>
+      <polyline points="${line}" fill="none" stroke="${casing}" stroke-width="8.5" stroke-linejoin="round" stroke-linecap="round" opacity=".95"/>
+      <polyline points="${line}" fill="none" stroke="${route}" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+      <g fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${arrows}</g>
+      ${loop ? '' : flag(e0, e1)}
+      <circle cx="${s0.toFixed(1)}" cy="${s1.toFixed(1)}" r="8" fill="#14935F" stroke="#fff" stroke-width="2.5"><title>Start</title></circle>
+      ${loop ? `<path d="M${(s0 - 2.6).toFixed(1)},${(s1 - 3.4).toFixed(1)} l5.4,3.4 l-5.4,3.4z" fill="#fff"/>` : ''}
     </svg>
-    <div class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></div>`;
+    <div class="legend"><span><i style="background:#14935F"></i>Start${loop ? ' &amp; finish' : ''}</span>${loop ? '' : '<span><i style="background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 50%/6px 6px"></i>Finish</span>'}</div>
+    <button class="expand" onclick="toggleRouteMap(this)">${el.classList.contains('big') ? 'Smaller' : 'Expand'}</button>
+    <div class="attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · © <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a></div>`;
 }
 
 function readStreams(a) {
