@@ -123,7 +123,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .divide { border-top: 1px solid var(--line); margin-top: 1.1rem; padding-top: 1.1rem; }
 
 /* Form & status */
-.status-title { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+.status-title { font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
 .stars { display: inline-flex; gap: 2px; font-size: 1.15rem; line-height: 1; }
 .star { position: relative; color: var(--line2); }
 .star > span { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: var(--sc, var(--brand)); }
@@ -145,6 +145,10 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .bar > div { height: 100%; background: linear-gradient(90deg, var(--brand), #14935F); border-radius: 99px; transition: width .5s; }
 .xbar { display: flex; height: .45rem; border-radius: 99px; overflow: hidden; background: var(--sub); gap: 2px; }
 .xbar > div { height: 100%; }
+.daybar { display: flex; height: .7rem; border-radius: 99px; overflow: hidden; background: var(--sub); border: 1px solid var(--line); gap: 2px; }
+.daybar > div { height: 100%; transition: width .5s; }
+.bg-done { background: var(--good); }
+.phone-only-inline { display: none; }
 .legend { display: flex; gap: 1rem; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
 .legend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 3px; margin-right: .35rem; vertical-align: 0; }
 .bg-low { background: var(--low); } .bg-high { background: var(--high); } .bg-peak { background: var(--peak); }
@@ -154,6 +158,15 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 
 /* Signature tiles */
 .lbl-ab, .gl-ab, .phone-only { display: none; }
+.sig-tile { cursor: pointer; transition: transform .12s, box-shadow .12s; }
+.sig-tile:hover { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--k) 45%, transparent); }
+.sig-tile:active { transform: scale(.97); }
+.sig-tile:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+.sig-delta { font-weight: 700; }
+.sig-delta:empty { display: none; }
+.sig-h2-note { display: none; }
+.trend-flash { animation: trendflash 1.8s ease; border-radius: 12px; }
+@keyframes trendflash { 0%, 60% { box-shadow: 0 0 0 3px var(--brand); } 100% { box-shadow: 0 0 0 3px transparent; } }
 .sig-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .sig-grid .kpi { text-align: center; }
 .sig-grid .kpi.big { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .1rem; }
@@ -382,7 +395,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .kpi { padding: .7rem .75rem; border-radius: 14px; }
   .kpi .kv { font-size: 1.45rem; }
   .kpi.text .kv { font-size: 1rem; }
-  .status-title { font-size: 1.75rem; }
+  .status-title { font-size: 1.4rem; }
   .sig-grid .kpi.big .kv { font-size: 2rem; }
   /* Today: compact status card + one-row signature so both fit on the first screen */
   #formCard .hrow, #sigCard .hrow { margin-bottom: .35rem; gap: .5rem; }
@@ -390,9 +403,13 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   #formCard .hrow h2 { display: none; }
   #formCard .hrow { padding-right: 5.5rem; }
   #formCard .level-line { margin-top: 0 !important; }
+  #sigCard .sig-h2-note { display: inline; text-transform: none; letter-spacing: 0; font-weight: 600; }
   #sigCard .hrow h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  #formCard .row:has(> .status-title) { flex-wrap: nowrap !important; align-items: center !important; gap: .5rem; }
-  #formCard .status-title { font-size: 1.75rem; gap: .4rem; flex-wrap: nowrap; }
+  /* long wording: the pill drops to its own line instead of squeezing the title */
+  #formCard .row:has(> .status-title) { flex-wrap: wrap !important; align-items: center !important; gap: .4rem .5rem; }
+  #formCard .status-title > span:first-child { white-space: nowrap; }
+  #formCard .pill { max-width: 100%; overflow: hidden; } #formCard .pill #statusPillText { overflow: hidden; text-overflow: ellipsis; }
+  #formCard .status-title { font-size: 1.4rem; gap: .4rem; flex-wrap: nowrap; }
   #formCard .pill { font-size: .85rem; padding: .3rem .7rem; gap: .4rem; }
   #formCard .level-line { font-size: .88rem; }
   .level-line .lbl-full { display: none; } .level-line .lbl-ab { display: inline; }
@@ -402,8 +419,10 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   #formCard .kpi .ks { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #formCard .divide { margin-top: .7rem; padding-top: .65rem !important; }
   #formCard .divide > .row { margin-bottom: .4rem !important; }
-  #formCard #remBar { margin-top: .4rem !important; }
-  #formCard .legend { display: none; }
+  #formCard .day-head { display: none; }
+  #formCard .day-key { margin-top: .4rem !important; gap: .75rem; }
+  #formCard .day-left { display: none; }
+  #formCard .phone-only-inline { display: inline; }
   /* the reason for today's target moves to the session card on phones */
   #formCard .reason { display: none; }
   .phone-only { display: block; }
@@ -423,7 +442,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .sig-grid .kpi .kl { font-size: .9rem; }
   .sig-grid .kpi .kv, .sig-grid .kpi.big .kv { font-size: 1.3rem; margin-top: .1rem; letter-spacing: -.03em; overflow: visible; }
   .sig-grid .kpi .kv small { font-size: .55em; margin-left: .05rem; }
-  .sig-grid .kpi.big .ks { font-size: .8rem; margin-top: .1rem; white-space: nowrap; }
+  .sig-grid .kpi.big .ks, .sig-grid .sig-delta { font-size: .8rem; margin-top: .1rem; white-space: nowrap; }
   .sig-grid .lbl-full { display: none; } .sig-grid .lbl-ab { display: inline; }
 }
 /* very narrow phones (320–360px): focus gets its own row, the status pill wraps under the title */
@@ -533,10 +552,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <div class="kpi" data-k="orange"><span class="kl">Completed</span><span id="doneVal" class="kv">—</span><span id="doneSub" class="ks"></span></div>
           </div>
           <div class="divide" style="padding-top:.9rem">
-            <div class="row" style="font-size:.95rem;margin-bottom:.45rem"><span class="c-mu" style="font-weight:600">Daily target progress</span><span id="progLabel" style="font-weight:700">—</span></div>
-            <div class="bar"><div id="progBar" style="width:0%"></div></div>
-            <div id="remBar" class="xbar" style="margin-top:.6rem"></div>
-            <div class="legend" style="margin-top:.45rem"><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span class="c-dim" style="margin-left:auto">remaining mix</span></div>
+            <div class="row day-head" style="font-size:.95rem;margin-bottom:.45rem"><span class="c-mu" style="font-weight:600">Today's target</span><span id="progLabel" style="font-weight:700">—</span></div>
+            <div id="dayBar" class="daybar" role="img" aria-label="Today's target progress"></div>
+            <div class="legend day-key" style="margin-top:.45rem"><span><i class="bg-done"></i>Done</span><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span class="c-dim day-left" style="margin-left:auto">left to ride</span><b id="progLabel2" class="phone-only-inline" style="margin-left:auto;color:var(--ink)"></b></div>
           </div>
           <p id="reasonSummary" class="reason hidden"></p>
           <details class="glossary"><summary><span class="gl-full">What do these numbers mean?</span><span class="gl-ab">What's this?</span></summary>
@@ -556,15 +574,15 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="card" id="sigCard">
           <div class="hrow">
             <div class="ico blue"><svg><use href="#i-bolt"/></svg></div>
-            <div><h2>Fitness signature</h2><p>Your current Xert signature</p></div>
+            <div><h2>Fitness signature<span id="sigH2Note" class="sig-h2-note"></span></h2><p>Your current Xert signature<span id="sigDeltaNote"></span></p></div>
             <button class="linkbtn" onclick="switchTab('signature')">Trends →</button>
           </div>
           <div class="sig-grid">
-            <div class="kpi big"><span><span class="kl"><span class="lbl-full">Threshold Power</span><span class="lbl-ab" aria-hidden="true">TP</span></span><span class="kv"><span id="valTP">—</span><small>W</small></span></span><span class="ks" id="tpPerKg"></span></div>
-            <div class="kpi" data-k="cyan"><span class="kl"><span class="lbl-full">High Intensity Energy</span><span class="lbl-ab" aria-hidden="true">HIE</span></span><span class="kv"><span id="valHIE">—</span><small>kJ</small></span></div>
-            <div class="kpi" data-k="purple"><span class="kl"><span class="lbl-full">Peak Power</span><span class="lbl-ab" aria-hidden="true">PP</span></span><span class="kv"><span id="valPP">—</span><small>W</small></span></div>
-            <div class="kpi" data-k="orange"><span class="kl"><span class="lbl-full">20 min power (est.)</span><span class="lbl-ab" aria-hidden="true">20 min</span></span><span class="kv"><span id="val20">—</span><small>W</small></span></div>
-            <div class="kpi" data-k="green"><span class="kl"><span class="lbl-full">Lower Threshold</span><span class="lbl-ab" aria-hidden="true">LTP</span></span><span class="kv"><span id="valLTP">—</span><small>W</small></span></div>
+            <div role="button" tabindex="0" data-trend="tp" class="kpi sig-tile big"><span><span class="kl"><span class="lbl-full">Threshold Power</span><span class="lbl-ab" aria-hidden="true">TP</span></span><span class="kv"><span id="valTP">—</span><small>W</small></span></span><span class="ks" id="tpPerKg"></span><span class="ks sig-delta" id="d-tp"></span></div>
+            <div role="button" tabindex="0" data-trend="hie" class="kpi sig-tile" data-k="cyan"><span class="kl"><span class="lbl-full">High Intensity Energy</span><span class="lbl-ab" aria-hidden="true">HIE</span></span><span class="kv"><span id="valHIE">—</span><small>kJ</small></span><span class="ks sig-delta" id="d-hie"></span></div>
+            <div role="button" tabindex="0" data-trend="pp" class="kpi sig-tile" data-k="purple"><span class="kl"><span class="lbl-full">Peak Power</span><span class="lbl-ab" aria-hidden="true">PP</span></span><span class="kv"><span id="valPP">—</span><small>W</small></span><span class="ks sig-delta" id="d-pp"></span></div>
+            <div role="button" tabindex="0" data-trend="ltp" class="kpi sig-tile" data-k="green"><span class="kl"><span class="lbl-full">Lower Threshold</span><span class="lbl-ab" aria-hidden="true">LTP</span></span><span class="kv"><span id="valLTP">—</span><small>W</small></span><span class="ks sig-delta" id="d-ltp"></span></div>
+            <div role="button" tabindex="0" data-trend="p20" class="kpi sig-tile" data-k="orange"><span class="kl"><span class="lbl-full">20 min power (est.)</span><span class="lbl-ab" aria-hidden="true">20 min</span></span><span class="kv"><span id="val20">—</span><small>W</small></span><span class="ks sig-delta" id="d-p20"></span></div>
           </div>
         </div>
       </div>
@@ -739,7 +757,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 40 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 42 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1398,8 +1416,9 @@ function renderHome(m) {
   $('doneSub').textContent = completed ? lhp(completed) : '';
   const pct = daily?.total > 0 && completed ? Math.min(100, Math.round(completed.total / daily.total * 100)) : 0;
   $('progLabel').textContent = daily ? `${fx(completed?.total ?? 0)} / ${fx(daily.total)} XSS` : '—';
-  $('progBar').style.width = pct + '%';
-  $('remBar').innerHTML = xssBarInner(remaining?.total > 0 ? remaining : daily);
+  $('progLabel2').textContent = $('progLabel').textContent;
+  $('dayBar').innerHTML = dayBarInner(daily, completed, remaining);
+  $('dayBar').setAttribute('aria-label', daily ? `Today's target: ${fx(completed?.total ?? 0)} of ${fx(daily.total)} XSS done${remaining ? `, ${lhp(remaining)} left` : ''}` : 'No target today');
   $('reasonSummary').textContent = m.focus.summary || '';
   $('reasonSummary').classList.toggle('hidden', !m.focus.summary);
   $('woReason').textContent = m.focus.summary || '';
@@ -1412,6 +1431,7 @@ function renderHome(m) {
   $('valPP').textContent = fx(g.pp);
   $('val20').textContent = fx(estPower(g, 1200));
   $('valLTP').textContent = fx(g.ltp);
+  renderSigDeltas(m, g);
 
   renderWorkout(m);
 }
@@ -1553,6 +1573,47 @@ function renderChart(detail, sig, wo) {
   });
 }
 
+/* one bar for the day: done (green), then what's left split Low / High / Peak, scaled to the larger of target and done */
+function dayBarInner(daily, completed, remaining) {
+  const done = completed?.total || 0, tgt = daily?.total || 0;
+  if (!(tgt > 0) && !(done > 0)) return '';
+  const rem = remaining?.total > 0 && remaining.low != null ? remaining : (done ? null : daily);
+  const remTot = rem ? (rem.low || 0) + (rem.high || 0) + (rem.peak || 0) : 0;
+  const scale = Math.max(tgt, done + remTot, 1);
+  const seg = (cls, v) => v > 0 ? `<div class="${cls}" style="width:${v / scale * 100}%"></div>` : '';
+  return seg('bg-done', done) + (rem ? seg('bg-low', rem.low) + seg('bg-high', rem.high) + seg('bg-peak', rem.peak) : '');
+}
+/* change in the signature over the last 7 days, from fitness history */
+function renderSigDeltas(m, g) {
+  const hist = m.history, cut = Date.now() - 7 * 864e5;
+  const then = hist && [...hist].reverse().find(p => p.t < cut && p.tp != null);
+  const keys = { tp: [g.tp, then?.tp, 0, 'W'], hie: [g.hie, then?.hie, 1, 'kJ'], pp: [g.pp, then?.pp, 0, 'W'], ltp: [g.ltp, then?.ltp, 0, 'W'],
+    p20: [estPower(g, 1200), then ? estPower(then, 1200) : null, 0, 'W'] };
+  for (const [k, [cur, old, d, u]] of Object.entries(keys)) {
+    const el = $('d-' + k);
+    if (cur == null || old == null) { el.textContent = ''; el.className = 'ks sig-delta'; continue; }
+    const diff = round(cur - old, d);
+    el.className = 'ks sig-delta ' + (diff > 0 ? 'c-gr' : diff < 0 ? 'c-high' : 'c-dim');
+    el.textContent = diff > 0 ? `▲ ${diff}` : diff < 0 ? `▼ ${Math.abs(diff)}` : '—';
+    el.title = diff ? `${diff > 0 ? '+' : ''}${diff} ${u} in the last 7 days` : 'No change in the last 7 days';
+    el.setAttribute('aria-label', el.title);
+  }
+  const any = !!then;
+  $('sigDeltaNote').textContent = any ? ' · ▲▼ change in the last 7 days' : '';
+  $('sigH2Note').textContent = any ? ' · 7-day change' : '';
+}
+/* tap a signature tile: open Fitness at that trend (LTP and 20 min have no chart: go to trends / max power) */
+function openTrend(k) {
+  switchTab('signature');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const el = { tp: $('ch-tp'), hie: $('ch-hie'), pp: $('ch-pp') }[k]?.closest('.mini-chart') || (k === 'p20' ? $('pdTable').closest('.card') : $('trendsBody').closest('.card'));
+    if (!el) return;
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+    el.classList.remove('trend-flash'); void el.offsetWidth; el.classList.add('trend-flash');
+  }));
+}
+document.addEventListener('click', e => { const t = e.target.closest('.sig-tile'); if (t) openTrend(t.dataset.trend); });
+document.addEventListener('keydown', e => { const t = e.target.closest?.('.sig-tile'); if (t && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openTrend(t.dataset.trend); } });
 function xssBarInner(x) {
   if (!x || !(x.total > 0) || x.low == null) return '';
   const t = Math.max(1, (x.low || 0) + (x.high || 0) + (x.peak || 0));
