@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 46:** in the calendar, tapping anywhere on a day card (date, target, XSS table) opens its ride or planned session when the day has just one.
 - **Build 45:** in the calendar, tapping anywhere on a ride or planned session opens it, the same as its Details or Load button (the buttons stay as the visible cue).
 - **Build 44:** fix: on phones, a workout loaded from another day in the calendar no longer shows today's target reason.
 - **Build 43:** Fitness trends add 7-day and 30-day ranges (alongside 90 days, 6 months and 1 year); load, form and the breakthrough list follow the same range.
