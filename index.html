@@ -405,7 +405,10 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   #formCard .level-line { margin-top: 0 !important; }
   #sigCard .sig-h2-note { display: inline; text-transform: none; letter-spacing: 0; font-weight: 600; }
   #sigCard .hrow h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  #formCard .row:has(> .status-title) { flex-wrap: nowrap !important; align-items: center !important; gap: .5rem; }
+  /* long wording: the pill drops to its own line instead of squeezing the title */
+  #formCard .row:has(> .status-title) { flex-wrap: wrap !important; align-items: center !important; gap: .4rem .5rem; }
+  #formCard .status-title > span:first-child { white-space: nowrap; }
+  #formCard .pill { max-width: 100%; overflow: hidden; } #formCard .pill #statusPillText { overflow: hidden; text-overflow: ellipsis; }
   #formCard .status-title { font-size: 1.4rem; gap: .4rem; flex-wrap: nowrap; }
   #formCard .pill { font-size: .85rem; padding: .3rem .7rem; gap: .4rem; }
   #formCard .level-line { font-size: .88rem; }
