@@ -289,6 +289,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .load, .detail-btn { background: var(--sub); border: 1.5px solid var(--line); color: var(--ink); font-size: .85rem; font-weight: 700; padding: .4rem .85rem; border-radius: 999px; flex: none; }
 .load { background: var(--brand); border-color: var(--brand); color: #fff; }
 .detail-btn:hover { border-color: var(--brand); }
+.day.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .session.tap { cursor: pointer; transition: background .12s; -webkit-tap-highlight-color: transparent; }
 .session.tap:hover { background: color-mix(in srgb, var(--brand) 5%, var(--card)); }
 .session.tap:active { background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
@@ -763,7 +764,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 45 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 46 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1721,9 +1722,16 @@ function renderCalendar(m) {
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough, medal: it.medal });
   });
   // the whole session row is a tap target for its Load / Details button (the button stays as the visible cue)
-  feed.querySelectorAll('.session.tap').forEach(row => row.onclick = e => {
-    if (e.target.closest('button, a') || getSelection().toString()) return;
-    row.querySelector('button.load, button.detail-btn')?.click();
+  // the whole session row is a tap target for its Load / Details button (the button stays as the visible cue);
+  // so is the rest of the day card (date, target, XSS table) when that day has exactly one session to open
+  feed.querySelectorAll('.day').forEach(day => {
+    const rows = day.querySelectorAll('.session.tap');
+    if (rows.length === 1) day.classList.add('tap');
+    day.onclick = e => {
+      if (e.target.closest('button, a') || getSelection().toString()) return;
+      const row = e.target.closest('.session.tap') || (rows.length === 1 ? rows[0] : null);
+      row?.querySelector('button.load, button.detail-btn')?.click();
+    };
   });
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
