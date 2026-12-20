@@ -153,6 +153,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .reason { font-size: .95rem; color: var(--ink2); line-height: 1.5; margin-top: 1rem; padding: .7rem .9rem; border-radius: 14px; background: color-mix(in srgb, var(--brand) 8%, var(--card)); border: 1px solid color-mix(in srgb, var(--brand) 22%, var(--line)); }
 
 /* Signature tiles */
+.lbl-ab, .gl-ab, .phone-only { display: none; }
 .sig-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
 .sig-grid .kpi { text-align: center; }
 .sig-grid .kpi.big { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .1rem; }
@@ -383,6 +384,56 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .kpi.text .kv { font-size: 1rem; }
   .status-title { font-size: 1.75rem; }
   .sig-grid .kpi.big .kv { font-size: 2rem; }
+  /* Today: compact status card + one-row signature so both fit on the first screen */
+  #formCard .hrow, #sigCard .hrow { margin-bottom: .35rem; gap: .5rem; }
+  #formCard .hrow .ico, #sigCard .hrow .ico, #sigCard .hrow p { display: none; }
+  #formCard .hrow h2 { display: none; }
+  #formCard .hrow { padding-right: 5.5rem; }
+  #formCard .level-line { margin-top: 0 !important; }
+  #sigCard .hrow h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  #formCard .row:has(> .status-title) { flex-wrap: nowrap !important; align-items: center !important; gap: .5rem; }
+  #formCard .status-title { font-size: 1.75rem; gap: .4rem; flex-wrap: nowrap; }
+  #formCard .pill { font-size: .85rem; padding: .3rem .7rem; gap: .4rem; }
+  #formCard .level-line { font-size: .88rem; }
+  .level-line .lbl-full { display: none; } .level-line .lbl-ab { display: inline; }
+  #formCard .kpis { margin-top: .7rem; gap: .4rem; }
+  #formCard .kpi { padding: .5rem .6rem; border-radius: 12px; }
+  #formCard .kpi.text .kv { line-height: 1.2; }
+  #formCard .kpi .ks { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #formCard .divide { margin-top: .7rem; padding-top: .65rem !important; }
+  #formCard .divide > .row { margin-bottom: .4rem !important; }
+  #formCard #remBar { margin-top: .4rem !important; }
+  #formCard .legend { display: none; }
+  /* the reason for today's target moves to the session card on phones */
+  #formCard .reason { display: none; }
+  .phone-only { display: block; }
+  .phone-only.hidden { display: none; }
+  #woReason { margin-top: .75rem; }
+  /* glossary link sits in the card's top-right corner; its answers open at the bottom */
+  #formCard .glossary { margin: 0; }
+  #formCard .glossary summary { position: absolute; top: 1rem; right: 1rem; margin: 0; font-size: .88rem; line-height: 1.35; padding: 0; color: var(--brand); font-weight: 600; list-style: none; }
+  #formCard .glossary summary::-webkit-details-marker { display: none; }
+  #formCard .glossary summary::before { content: none; }
+  #formCard .glossary .gl-full { display: none; }
+  #formCard .glossary .gl-ab { display: inline; }
+  #formCard .glossary[open] dl { margin-top: .7rem; }
+  .sig-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .3rem; }
+  .sig-grid .kpi, .sig-grid .kpi.big { grid-column: auto; padding: .5rem .1rem; border-radius: 12px; display: block; }
+  .sig-grid .kpi.big > span:first-child { display: block; }
+  .sig-grid .kpi .kl { font-size: .9rem; }
+  .sig-grid .kpi .kv, .sig-grid .kpi.big .kv { font-size: 1.3rem; margin-top: .1rem; letter-spacing: -.03em; overflow: visible; }
+  .sig-grid .kpi .kv small { font-size: .55em; margin-left: .05rem; }
+  .sig-grid .kpi.big .ks { font-size: .8rem; margin-top: .1rem; white-space: nowrap; }
+  .sig-grid .lbl-full { display: none; } .sig-grid .lbl-ab { display: inline; }
+}
+/* very narrow phones (320–360px): focus gets its own row, the status pill wraps under the title */
+@media (max-width: 360px) {
+  #formCard .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #formCard .kpis .kpi.text { grid-column: 1 / -1; }
+  #formCard .row:has(> .status-title) { flex-wrap: wrap !important; }
+  .sig-grid .kpi .kl { font-size: .82rem; }
+  .sig-grid .kpi .kv, .sig-grid .kpi.big .kv { font-size: 1.1rem; }
+  .sig-grid .kpi.big .ks { font-size: .75rem; }
   /* calendar header stays on top while the day list scrolls, condensed for small screens */
   .cal-top { position: sticky; top: 0; z-index: 6; margin: -1rem -1rem 0; padding: .75rem 1rem .7rem; background: var(--card); border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 14px -12px rgba(10,15,30,.35); }
   .cal-top .hrow p { display: none; }
@@ -488,7 +539,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <div class="legend" style="margin-top:.45rem"><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span class="c-dim" style="margin-left:auto">remaining mix</span></div>
           </div>
           <p id="reasonSummary" class="reason hidden"></p>
-          <details class="glossary"><summary>What do these numbers mean?</summary>
+          <details class="glossary"><summary><span class="gl-full">What do these numbers mean?</span><span class="gl-ab">What's this?</span></summary>
             <dl>
               <dt>Level and stars</dt><dd>Xert's training level (for example Competitive) and how far along that level you are, from 0 to 5 stars.</dd>
               <dt>TL, training load</dt><dd>Your fitness: a long-running average of daily XSS. Higher means more fitness built up.</dd>
@@ -502,18 +553,18 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           </details>
         </div>
 
-        <div class="card">
+        <div class="card" id="sigCard">
           <div class="hrow">
             <div class="ico blue"><svg><use href="#i-bolt"/></svg></div>
             <div><h2>Fitness signature</h2><p>Your current Xert signature</p></div>
             <button class="linkbtn" onclick="switchTab('signature')">Trends →</button>
           </div>
           <div class="sig-grid">
-            <div class="kpi big"><span><span class="kl">Threshold Power</span><span class="kv"><span id="valTP">—</span><small>W</small></span></span><span class="ks" id="tpPerKg"></span></div>
-            <div class="kpi" data-k="cyan"><span class="kl">High Intensity Energy</span><span class="kv"><span id="valHIE">—</span><small>kJ</small></span></div>
-            <div class="kpi" data-k="purple"><span class="kl">Peak Power</span><span class="kv"><span id="valPP">—</span><small>W</small></span></div>
-            <div class="kpi" data-k="orange"><span class="kl">20 min power (est.)</span><span class="kv"><span id="val20">—</span><small>W</small></span></div>
-            <div class="kpi" data-k="green"><span class="kl">Lower Threshold</span><span class="kv"><span id="valLTP">—</span><small>W</small></span></div>
+            <div class="kpi big"><span><span class="kl"><span class="lbl-full">Threshold Power</span><span class="lbl-ab" aria-hidden="true">TP</span></span><span class="kv"><span id="valTP">—</span><small>W</small></span></span><span class="ks" id="tpPerKg"></span></div>
+            <div class="kpi" data-k="cyan"><span class="kl"><span class="lbl-full">High Intensity Energy</span><span class="lbl-ab" aria-hidden="true">HIE</span></span><span class="kv"><span id="valHIE">—</span><small>kJ</small></span></div>
+            <div class="kpi" data-k="purple"><span class="kl"><span class="lbl-full">Peak Power</span><span class="lbl-ab" aria-hidden="true">PP</span></span><span class="kv"><span id="valPP">—</span><small>W</small></span></div>
+            <div class="kpi" data-k="orange"><span class="kl"><span class="lbl-full">20 min power (est.)</span><span class="lbl-ab" aria-hidden="true">20 min</span></span><span class="kv"><span id="val20">—</span><small>W</small></span></div>
+            <div class="kpi" data-k="green"><span class="kl"><span class="lbl-full">Lower Threshold</span><span class="lbl-ab" aria-hidden="true">LTP</span></span><span class="kv"><span id="valLTP">—</span><small>W</small></span></div>
           </div>
         </div>
       </div>
@@ -526,6 +577,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </div>
         <h3 id="woTitle" class="wo-title">—</h3>
         <p id="woDesc" class="wo-desc"></p>
+        <p id="woReason" class="reason phone-only hidden"></p>
         <button id="backToWotd" class="back hidden" onclick="selectWorkout(null)">← Back to today</button>
         <div class="kpis">
           <div class="kpi" data-k="navy"><span class="kl">Duration</span><span id="woDur" class="kv" style="font-size:1.3rem">—</span></div>
@@ -687,7 +739,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 39 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 40 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1330,7 +1382,9 @@ function renderHome(m) {
   const s = m.status, st = statusStyle(s.freshness);
   $('formIco').style.background = st.color;
   $('statusTitle').innerHTML = `<span style="color:${st.color}">${esc(s.freshness || '—')}</span>${starsHtml(s.stars, st.color)}`;
-  $('levelLine').textContent = [s.level, s.stars != null ? `${round(s.stars, 2)} of 5 stars` : null, s.trainingLoad != null ? `Training load (TL) ${fx(s.trainingLoad)}` : null, s.recoveryLoad != null ? `Recovery load (RL) ${fx(s.recoveryLoad)}` : null].filter(Boolean).join(' · ');
+  const lvLong = [s.level, s.stars != null ? `${round(s.stars, 2)} of 5 stars` : null, s.trainingLoad != null ? `Training load (TL) ${fx(s.trainingLoad)}` : null, s.recoveryLoad != null ? `Recovery load (RL) ${fx(s.recoveryLoad)}` : null].filter(Boolean).join(' · ');
+  const lvShort = [s.level, s.trainingLoad != null ? `TL ${fx(s.trainingLoad)}` : null, s.recoveryLoad != null ? `RL ${fx(s.recoveryLoad)}` : null].filter(Boolean).join(' · ');
+  $('levelLine').innerHTML = `<span class="lbl-full">${esc(lvLong)}</span><span class="lbl-ab">${esc(lvShort)}</span>`;
   const pill = $('statusPill');
   pill.style.color = st.color; pill.style.borderColor = `color-mix(in srgb, ${st.color} 40%, transparent)`; pill.style.background = `color-mix(in srgb, ${st.color} 12%, var(--card))`;
   $('statusPillText').textContent = s.freshnessFeedback || st.pill;
@@ -1348,10 +1402,12 @@ function renderHome(m) {
   $('remBar').innerHTML = xssBarInner(remaining?.total > 0 ? remaining : daily);
   $('reasonSummary').textContent = m.focus.summary || '';
   $('reasonSummary').classList.toggle('hidden', !m.focus.summary);
+  $('woReason').textContent = m.focus.summary || '';
+  $('woReason').classList.toggle('hidden', !m.focus.summary);
 
   const g = effectiveSig();
   $('valTP').textContent = fx(g.tp);
-  $('tpPerKg').textContent = g.tp && m.user.weight ? `${(g.tp / m.user.weight).toFixed(2)} W/kg · ${fmtKg(m.user.weight)} kg` : '';
+  $('tpPerKg').innerHTML = g.tp && m.user.weight ? `${(g.tp / m.user.weight).toFixed(2)} W/kg<span class="lbl-full"> · ${fmtKg(m.user.weight)} kg</span>` : '';
   $('valHIE').textContent = g.hie != null ? round(g.hie, 1) : '—';
   $('valPP').textContent = fx(g.pp);
   $('val20').textContent = fx(estPower(g, 1200));
