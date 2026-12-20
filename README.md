@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 42:** Today shows one bar for the day's target (done in green, then what's left as Low / High / Peak); each signature tile shows its change over the last 7 days and opens its trend on the Fitness tab when tapped (LTP opens the trends, 20 min opens estimated max power).
 - **Build 41:** smaller, lighter freshness word (Fresh, Very tired…) so it no longer dominates the status card; LTP now comes before 20 min power in the signature.
 - **Build 40:** a more compact Today screen on phones, so status and the fitness signature fit on the first screen without smaller text: the status card drops its header and moves "What's this?" to the corner, the signature is one row of five tiles (TP, HIE, PP, 20 min, LTP), and the reason for today's target moves into the recommended session card. Tablet and desktop layouts are unchanged.
 - **Build 39:** the route map uses OpenStreetMap tiles again, which need no API key (CARTO's tiles asked for one); dark mode dims and inverts them.
