@@ -58,6 +58,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 47:** Today gets a "Next 7 days" strip of XSS targets with tomorrow highlighted (tap a day to see it in the calendar); the session card is slimmer and labelled as today's (duration, XSS and Low/High/Peak on one line, no duplicate Focus tile or icon) with Xert's other suggestions folded into an "Other options" row; the phone's back gesture now returns to the previous tab or closes ride details instead of leaving the app.
 - **Build 46:** in the calendar, tapping anywhere on a day card (date, target, XSS table) opens its ride or planned session when the day has just one.
 - **Build 45:** in the calendar, tapping anywhere on a ride or planned session opens it, the same as its Details or Load button (the buttons stay as the visible cue).
 - **Build 44:** fix: on phones, a workout loaded from another day in the calendar no longer shows today's target reason.

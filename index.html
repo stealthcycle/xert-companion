@@ -177,6 +177,34 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .wo-title { font-size: 1.4rem; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
 .wo-desc { font-size: .95rem; color: var(--muted); margin: .35rem 0 0; line-height: 1.5; }
 .tag { display: inline-flex; align-items: center; gap: .35rem; font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: .2rem .65rem; border-radius: 999px; background: color-mix(in srgb, var(--brand) 12%, var(--card)); color: var(--brand); }
+.wo-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin-top: .75rem; font-size: .95rem; }
+.wo-meta .wm-big { font-size: 1.2rem; font-weight: 700; color: var(--ink); }
+.wo-meta .wm-big.c-or { color: var(--accent); }
+.wo-meta .wm-big small { font-size: .7em; margin-left: .15rem; }
+.wo-meta .wm-mix b { font-weight: 700; margin-right: .6rem; }
+.wo-meta .wm-focus { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
+.wo-meta .wm-focus b { color: var(--ink2); }
+.wo-head { margin-bottom: .5rem; }
+.wo-head > div:first-child, #weekCard .hrow > div:first-child { flex: 1; }
+.alts { margin-top: .9rem; border: 1px solid var(--line); border-radius: 14px; padding: 0 .85rem; }
+.alts > summary { margin: 0; padding: .75rem 0; display: flex; justify-content: space-between; align-items: center; font-size: .95rem; font-weight: 700; color: var(--ink); list-style: none; }
+.alts > summary::-webkit-details-marker { display: none; }
+.alts .alt-show { color: var(--muted); font-weight: 600; font-size: .9rem; }
+.alts .when-open, .alts[open] .when-closed { display: none; } .alts[open] .when-open { display: inline; }
+.alts[open] .alt-show { color: var(--brand); }
+.alts .alt-hint { font-size: .85rem; margin: 0 0 .6rem; }
+.alts .list { padding-bottom: .85rem; }
+.week-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .3rem; align-items: end; }
+.wk-day { display: flex; flex-direction: column; align-items: center; gap: .25rem; padding: .4rem 0 .35rem; border-radius: 12px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
+.wk-day:hover { background: var(--sub); }
+.wk-day:focus-visible { outline: 3px solid var(--brand); outline-offset: 1px; }
+.wk-day.tmrw { background: color-mix(in srgb, var(--brand) 10%, var(--card)); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--brand) 45%, transparent); }
+.wk-day .v { font-weight: 800; font-size: .95rem; color: var(--ink); }
+.wk-day .v.rest { color: var(--dim); font-weight: 600; }
+.wk-day .bars { width: 1.1rem; height: 56px; display: flex; flex-direction: column-reverse; border-radius: 5px; overflow: hidden; background: var(--sub); }
+.wk-day .dl { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.wk-day.tmrw .dl { color: var(--brand); }
+.wk-unit { font-weight: 500; color: var(--muted); font-size: .85em; }
 .mix { display: flex; justify-content: space-between; align-items: center; gap: .5rem; background: var(--sub); border: 1px solid var(--line); border-radius: 14px; padding: .55rem .9rem; font-size: .9rem; margin-top: .75rem; flex-wrap: wrap; }
 .mix b { font-weight: 700; margin-left: .9rem; }
 .chart { background: var(--sub); border: 1px solid var(--line); border-radius: 16px; padding: .75rem; margin-top: .75rem; }
@@ -409,7 +437,8 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   #formCard .hrow { padding-right: 5.5rem; }
   #formCard .level-line { margin-top: 0 !important; }
   #sigCard .sig-h2-note { display: inline; text-transform: none; letter-spacing: 0; font-weight: 600; }
-  #sigCard .hrow h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  #weekCard .hrow { margin-bottom: .35rem; }
+  #weekCard .hrow h2, #sigCard .hrow h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   /* long wording: the pill drops to its own line instead of squeezing the title */
   #formCard .row:has(> .status-title) { flex-wrap: wrap !important; align-items: center !important; gap: .4rem .5rem; }
   #formCard .status-title > span:first-child { white-space: nowrap; }
@@ -592,11 +621,17 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <div role="button" tabindex="0" data-trend="p20" class="kpi sig-tile" data-k="orange"><span class="kl"><span class="lbl-full">20 min power (est.)</span><span class="lbl-ab" aria-hidden="true">20 min</span></span><span class="kv"><span id="val20">—</span><small>W</small></span><span class="ks sig-delta" id="d-p20"></span></div>
           </div>
         </div>
+        <div class="card" id="weekCard">
+          <div class="hrow">
+            <div><h2>Next 7 days<span class="wk-unit"> · XSS target</span></h2></div>
+            <button class="linkbtn" onclick="switchTab('calendar')">Calendar →</button>
+          </div>
+          <div id="weekStrip" class="week-strip"></div>
+        </div>
       </div>
 
       <div class="card feature">
-        <div class="hrow">
-          <div class="ico orange"><svg><use href="#i-wave"/></svg></div>
+        <div class="hrow wo-head">
           <div><span id="woTag" class="tag">Recommended session</span></div>
           <span id="woBadge" class="c-mu" style="font-size:.85rem;font-weight:600"></span>
         </div>
@@ -604,21 +639,22 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <p id="woDesc" class="wo-desc"></p>
         <p id="woReason" class="reason phone-only hidden"></p>
         <button id="backToWotd" class="back hidden" onclick="selectWorkout(null)">← Back to today</button>
-        <div class="kpis">
-          <div class="kpi" data-k="navy"><span class="kl">Duration</span><span id="woDur" class="kv" style="font-size:1.3rem">—</span></div>
-          <div class="kpi" data-k="orange"><span class="kl">Target</span><span id="woXss" class="kv" style="font-size:1.3rem">—</span></div>
-          <div class="kpi text" data-k="cyan"><span class="kl">Focus</span><span id="woFocus" class="kv">—</span></div>
+        <div class="wo-meta">
+          <span id="woDur" class="wm-big">—</span>
+          <span id="woXss" class="wm-big c-or">—</span>
+          <span class="wm-mix"><b id="woLow" class="c-low">—</b><b id="woHigh" class="c-high"></b><b id="woPeak" class="c-peak"></b></span>
+          <span id="woFocusLine" class="wm-focus hidden">Focus: <b id="woFocus">—</b></span>
         </div>
-        <div class="mix"><span class="c-mu" style="font-weight:600">Strain mix</span><span><b id="woLow" class="c-low">—</b><b id="woHigh" class="c-high"></b><b id="woPeak" class="c-peak"></b></span></div>
         <div class="chart">
-          <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap, hover or Tab to a bar for details</span></div>
+          <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap a bar for details</span></div>
           <div id="chartBox"></div>
         </div>
         <button id="markBtn" class="btn btn-green btn-block hidden" style="margin-top:.9rem" onclick="toggleDemoComplete()"></button>
-        <div class="divide">
-          <div class="row" style="margin-bottom:.6rem"><span class="eyebrow">Alternatives</span><span class="c-dim" style="font-size:.85rem">Tap to preview</span></div>
+        <details id="altBox" class="alts">
+          <summary><span id="altSum">Other options</span><span class="alt-show"><span class="when-closed">Show</span><span class="when-open">Hide</span> ▾</span></summary>
+          <p class="c-dim alt-hint">Xert's other suggestions for today. Tap one to preview it.</p>
           <div id="suggList" class="list"></div>
-        </div>
+        </details>
       </div>
     </div>
   </section>
@@ -764,7 +800,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 46 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 47 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1439,6 +1475,7 @@ function renderHome(m) {
   $('val20').textContent = fx(estPower(g, 1200));
   $('valLTP').textContent = fx(g.ltp);
   renderSigDeltas(m, g);
+  renderWeek(m);
 
   renderWorkout(m);
 }
@@ -1448,7 +1485,7 @@ function activeWorkout(m) { return state.selected?.ref || m.wotd; }
 function renderWorkout(m) {
   const wo = activeWorkout(m);
   const isWotd = !state.selected;
-  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Assigned in Xert' : wo ? 'Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Alternative preview');
+  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Today · Assigned in Xert' : wo ? 'Today · Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Today · Other option');
   $('backToWotd').classList.toggle('hidden', isWotd);
   // the reason is about today's target: hide it while previewing a workout from another day
   const otherDay = !isWotd && state.selected.source === 'calendar' && state.selected.ref?.date && localDay(state.selected.ref.date) !== isoLocal(0);
@@ -1472,7 +1509,10 @@ function renderWorkout(m) {
   const xss = wo?.xss || detail?.xss || (isWotd ? m.xss.daily : null);
   $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec);
   $('woXss').innerHTML = xss ? `${fx(xss.total)}<small>XSS</small>` : '—';
-  $('woFocus').textContent = wo?.focus || detail?.focus || (isWotd ? m.focus.name : null) || '—';
+  const woFocus = wo?.focus || detail?.focus || null;
+  $('woFocus').textContent = woFocus || '—';
+  // focus is already on the status card for today's session; show it only when previewing something else
+  $('woFocusLine').classList.toggle('hidden', !woFocus || (isWotd && woFocus === m.focus.name));
   $('woLow').textContent = xss ? `${fx(xss.low)} Low` : '—';
   $('woHigh').textContent = xss ? `${fx(xss.high)} High` : '';
   $('woPeak').textContent = xss ? `${fx(xss.peak)} Peak` : '';
@@ -1485,14 +1525,19 @@ function renderWorkout(m) {
   } else btn.classList.add('hidden');
 
   const list = $('suggList');
-  if (!m.suggestions.length) { list.innerHTML = `<div class="empty">No alternatives returned.</div>`; return; }
-  list.innerHTML = m.suggestions.map((s, i) => {
+  const others = m.suggestions.filter(s => !(m.wotd && (s.path === m.wotd.path || s.name === m.wotd.name))).length;
+  $('altSum').textContent = `Other options · ${others}`;
+  $('altBox').classList.toggle('hidden', !others);
+  if (state.selected?.source === 'suggestion') $('altBox').open = true;
+  if (!m.suggestions.length) { list.innerHTML = ''; return; }
+  // today's own session is already the card above (and "Back to today" returns to it), so list only the others
+  list.innerHTML = m.suggestions.map((s, i) => (m.wotd && (s.path === m.wotd.path || s.name === m.wotd.name)) ? '' : (() => {
     const sel = state.selected ? s.path === state.selected.path : (m.wotd && (s.path === m.wotd.path || s.name === m.wotd.name));
     return `<button class="item ${sel ? 'sel' : ''}" data-i="${i}">
       <span style="min-width:0"><span class="n">${esc(s.name)}${sel ? '<span class="mini">ACTIVE</span>' : ''}</span>
       <span class="m">${fmtDur(s.durationSec)} · <span class="c-or" style="font-weight:600">${fx(s.xss?.total)} XSS</span>${s.difficulty != null ? ` · diff ${fx(s.difficulty)}` : ''}${s.focus ? ` · ${esc(s.focus)}` : ''}</span></span>
       <span class="${sel ? 'c-or' : 'c-dim'}">${sel ? '●' : '›'}</span></button>`;
-  }).join('');
+  })()).join('');
   list.querySelectorAll('button').forEach(b => b.onclick = () => { const s = m.suggestions[+b.dataset.i]; selectWorkout(s.path, s, 'suggestion'); });
 }
 
@@ -1543,7 +1588,7 @@ function bucketsHtml(target, done, sig) {
 
 function renderChart(detail, sig, wo) {
   const box = $('chartBox');
-  $('chartReadout').textContent = 'Tap, hover or Tab to a bar for details';
+  $('chartReadout').textContent = 'Tap a bar for details';
   $('chartLabel').textContent = 'Interval profile';
   if (!detail) {
     const daily = state.model?.xss?.daily;
@@ -1592,6 +1637,29 @@ function dayBarInner(daily, completed, remaining) {
   const scale = Math.max(tgt, done + remTot, 1);
   const seg = (cls, v) => v > 0 ? `<div class="${cls}" style="width:${v / scale * 100}%"></div>` : '';
   return seg('bg-done', done) + (rem ? seg('bg-low', rem.low) + seg('bg-high', rem.high) + seg('bg-peak', rem.peak) : '');
+}
+/* next 7 days: XSS target per day (or the planned sessions' XSS), tomorrow highlighted; tap a day to see it in the calendar */
+function renderWeek(m) {
+  const box = $('weekStrip');
+  const days = (m.calendar || []).filter(d => d.date > isoLocal(0)).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 7);
+  $('weekCard').classList.toggle('hidden', !days.length);
+  if (!days.length) { box.innerHTML = ''; return; }
+  const xOf = d => d.target?.total > 0 ? d.target : d.planned.length ? sumXss(d.planned) : null;
+  const max = Math.max(1, ...days.map(d => xOf(d)?.total || 0));
+  box.innerHTML = days.map((d, i) => {
+    const x = xOf(d), t = x?.total || 0, dt = dateFromIso(d.date);
+    const h = v => `${Math.max(0, (v || 0) / max * 100)}%`;
+    const split = x?.low != null ? `<div class="bg-low" style="height:${h(x.low)}"></div><div class="bg-high" style="height:${h(x.high)}"></div><div class="bg-peak" style="height:${h(x.peak)}"></div>` : t ? `<div class="bg-low" style="height:${h(t)}"></div>` : '';
+    const name = d.planned[0]?.name;
+    const label = `${i === 0 ? 'Tomorrow, ' : ''}${dt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${t ? `${fx(t)} XSS${x?.low != null ? ` (${lhp(x)})` : ''}` : 'rest day'}${name ? `, ${name}` : ''}`;
+    return `<button class="wk-day${i === 0 ? ' tmrw' : ''}" data-date="${d.date}" aria-label="${esc(label)}" title="${esc(label)}">
+      <span class="v${t ? '' : ' rest'}">${t ? fx(t) : '–'}</span><span class="bars" aria-hidden="true">${split}</span>
+      <span class="dl">${i === 0 ? 'Tmrw' : esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span></button>`;
+  }).join('');
+  box.querySelectorAll('.wk-day').forEach(b => b.onclick = () => {
+    switchTab('calendar');
+    requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(`#calFeed .day[data-date="${b.dataset.date}"]`)?.scrollIntoView({ block: 'center' })));
+  });
 }
 /* change in the signature over the last 7 days, from fitness history */
 function renderSigDeltas(m, g) {
@@ -1700,7 +1768,7 @@ function renderCalendar(m) {
     }).join('');
     const empty = !shown.length ? `<div class="nothing">${off < 0 ? 'Rest day, no activity recorded' : off === 0 ? 'Nothing planned today' : (target?.total ? 'Open day, XSS target only' : 'Rest day')}</div>` : '';
 
-    return `<div class="day ${cls}" ${off === 0 ? 'id="calToday"' : ''}>
+    return `<div class="day ${cls}" data-date="${d.date}" ${off === 0 ? 'id="calToday"' : ''}>
       <div class="day-h">
         <span><span class="date">${esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span><span class="wd">${esc(dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span>${badge}${bt}</span>
         <span class="tgt">Target: <b>${target ? fx(target.total) + ' XSS' : '--'}</b></span>
@@ -1799,7 +1867,7 @@ function grantAdapt() { // add plan:write to the saved scopes and sign in again
   login();
 }
 function adaptShell(inner) {
-  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; sheetOpened();
   $('sheet').setAttribute('aria-label', 'Adapt forecast');
   $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">Xert Forecast AI</span><h3 class="wo-title" style="margin-top:6px">Adapt forecast</h3></div><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>${inner}`;
 }
@@ -1894,7 +1962,7 @@ function fillIcu() { const c = icuCfg(); $('icuKey').value = c.key || ''; $('icu
 function getActionToken() { sessionStorage.setItem('xc_for_action', '1'); login('profile training:read workouts:read calendar:read'); }
 function showActionToken() {
   const t = state.actionToken; if (!t) return;
-  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; sheetOpened();
   $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">Daily automatic send</span><h3 class="wo-title" style="margin-top:6px">Your token for GitHub</h3></div><button class="btn btn-soft" onclick="state.actionToken=null;closeSheet()">Close</button></div>
     <p class="sub" style="margin-top:.6rem">Copy this and paste it into the GitHub secret <b>XERT_REFRESH_TOKEN</b>. It's shown once and isn't saved in the app. Treat it like a password.</p>
     <div class="copyrow" style="margin-top:.7rem"><input id="actTok" readonly value="${esc(t)}" /><button class="btn btn-primary" onclick="copyText($('actTok').value, 'Token copied.')">Copy</button></div>
@@ -1979,7 +2047,24 @@ function copyDiag() {
 /* =====================================================================
    UI ACTIONS
    ===================================================================== */
+/* Tabs and the ride sheet use browser history, so Android's back gesture (or the browser Back button)
+   returns to the previous tab, or closes ride details, instead of leaving the app. */
 function switchTab(t) {
+  if (state.skipPop) { state.afterPop = () => switchTab(t); return; } // a sheet is still closing: switch once its history entry is gone
+  if (t === state.tab) return showTab(t);
+  history.replaceState({ ...(history.state || {}), tab: state.tab, y: scrollY }, '');
+  history.pushState({ tab: t }, '');
+  showTab(t);
+}
+function sheetOpened() { if (!history.state?.sheet) history.pushState({ tab: state.tab, sheet: true }, ''); }
+addEventListener('popstate', e => {
+  if (state.skipPop) { state.skipPop = false; const f = state.afterPop; state.afterPop = null; f?.(); return; }
+  if (!$('sheet').classList.contains('hidden')) { hideSheet(); return; }
+  const t = e.state?.tab || 'home';
+  if (t !== state.tab) showTab(t);
+  if (e.state?.y != null) requestAnimationFrame(() => scrollTo({ top: e.state.y }));
+});
+function showTab(t) {
   state.tab = t;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + t));
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.id === 'nav-' + t));
@@ -2214,7 +2299,7 @@ const rideCache = {};
 
 async function openRide(ref) {
   if (!ref) return;
-  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; sheetOpened();
   $('sheetBody').innerHTML = rideSkeleton(ref);
   let data = null, path = ref.path;
   try {
@@ -2238,7 +2323,12 @@ async function openRide(ref) {
   renderDiag();
   loadRideMap(data, { ...ref, path });
 }
-function closeSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; $('sheet').setAttribute('aria-label', 'Ride details'); }
+function hideSheet() { $('sheet').classList.add('hidden'); document.body.style.overflow = ''; $('sheet').setAttribute('aria-label', 'Ride details'); }
+function closeSheet() {
+  if ($('sheet').classList.contains('hidden')) return;
+  hideSheet();
+  if (history.state?.sheet) { state.skipPop = true; history.back(); }
+}
 
 function rideSkeleton(ref) {
   return `<div class="sheet-h"><div><div class="eyebrow">Ride details</div><h3 class="wo-title" style="margin:4px 0 0">${esc(ref.name || 'Activity')}</h3></div>
@@ -2620,6 +2710,7 @@ function registerSW() {
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.model && state.tab === 'signature' && renderTrends(state.model), 200); });
   await handleRedirect();
+  history.replaceState({ tab: state.tab || 'home' }, '');
   const token = LS.get('token'), cache = LS.get('cache');
   if (state.actionToken) setTimeout(() => { switchTab('settings'); showActionToken(); }, 300);
   if (token) {
