@@ -800,7 +800,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 47 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 48 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -959,6 +959,8 @@ async function api(label, path, { optional = false } = {}) {
       try { rec.body = text ? JSON.parse(text) : null; } catch { rec.body = text; }
       if (res.status === 401 && attempt === 0) { await refreshToken(); continue; }
       if (res.status === 429) throw new Error(`Rate limited by Xert, retry in ${res.headers.get('Retry-After') || 'a minute'}s`);
+      // "Nothing here" is not a failure: Xert answers 404 / 204 when there's no workout, target or ride for the day (e.g. a rest day)
+      if (optional && (res.status === 404 || res.status === 204)) { rec.note = 'No data for this request (normal on a rest day or for a missing item)'; return null; }
       if (!res.ok) {
         const msg = (rec.body && (rec.body.message || rec.body.error)) || `HTTP ${res.status}`;
         throw Object.assign(new Error(msg), { status: res.status, code: rec.body?.error });
@@ -981,6 +983,9 @@ async function api(label, path, { optional = false } = {}) {
 
 function readWorkoutRef(o) {
   if (!o || typeof o !== 'object') return null;
+  // a rest day can come back as an empty object or a nameless / "Rest" placeholder with no workout behind it
+  const nm = o.name || o.title || '', pth = o.path || o.workout_id || o.planned_path || o.workoutId;
+  if (!pth && (!nm || /^rest\b/i.test(nm)) && !num(o.duration ?? o.duration_s) && !normXss(o.xss)?.total) return null;
   return {
     path: o.path || o.workout_id || o.planned_path || o.workoutId || null,
     altPath: o.planned_path || null,
@@ -2035,12 +2040,12 @@ function renderDiag() {
   if (!d) { $('diagPath').textContent = 'No calls yet'; $('diagStatus').textContent = ''; $('diagJson').textContent = ''; return; }
   $('diagPath').textContent = `GET ${d.path}`;
   const st = $('diagStatus');
-  st.textContent = d.status === 'sample' ? 'Sample data' : d.status === 'cache' ? 'Cached' : `${d.status ?? 'ERR'}${d.ms ? ` · ${d.ms} ms` : ''}`;
+  st.textContent = d.status === 'sample' ? 'Sample data' : d.status === 'cache' ? 'Cached' : `${d.status ?? 'ERR'}${d.ms ? ` · ${d.ms} ms` : ''}${d.note ? ` · ${d.note}` : ''}`;
   st.style.color = d.status === 'sample' || d.status === 'cache' ? 'var(--warn)' : d.error ? 'var(--bad)' : 'var(--good)';
   $('diagJson').textContent = JSON.stringify(d.body, null, 2);
 }
 function copyDiag() {
-  const out = Object.fromEntries(Object.entries(state.diag).map(([k, d]) => [k, { path: d.path, status: d.status, error: d.error, body: d.body }]));
+  const out = Object.fromEntries(Object.entries(state.diag).map(([k, d]) => [k, { path: d.path, status: d.status, error: d.error, note: d.note, body: d.body }]));
   copyText(JSON.stringify(out, null, 2), 'Diagnostics JSON copied.');
 }
 
