@@ -25,6 +25,7 @@ It is one static page with no build step, no server code and no third-party scri
   - `GET /oauth/v2/calendar`, as two calls (-14 to +6 days and +7 to +21 days) because each call is limited to 31 days. If it fails, the app falls back to `/oauth/v2/activity` plus a 14-day `/training/targets`.
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
+  - For a planned calendar session: `GET /oauth/v2/training/suggestions?alternatives_to={planned path}&limit=1` first. The calendar gives the planned activity's path, not the workout's; `reference.workout_id` in this answer is the workout to load
   - On demand: `GET /oauth/v2/activity/{path}?include_session_data=1&resolution=5` when you open a ride
   - On demand, for the route map when the ride's streams have no GPS: `GET /oauth/activity/{path}/analysis?include_streams=1&resolution=5` (Xert's recorded columns, GPS included for EBC and Hammerhead rides)
   - Then, only if an intervals.icu key is saved: intervals.icu `GET /api/v1/athlete/{id}/activities?oldest=…&newest=…` and `GET /api/v1/activity/{id}/streams.json?types=latlng`
@@ -58,6 +59,7 @@ Localhost only works on the computer running it. To use it on your phone, host t
 
 ## Changes
 
+- **Build 49:** fix: a planned workout opened from the calendar shows its intervals and duration. The app was asking Xert for the workout with the calendar entry's ID, which Xert doesn't recognise as a workout; it now looks up the workout behind the entry first. Sending to intervals.icu (in the app and the daily job) uses the same lookup, so planned workouts go with their real intervals instead of an estimated shape.
 - **Build 48:** fix: a rest day no longer shows a sync error. When Xert answers "nothing here" (404 or 204) for today's workout, target or similar, the app treats it as no data instead of a failed call, and an empty or "Rest" workout placeholder is ignored.
 - **Build 47:** Today gets a "Next 7 days" strip of XSS targets with tomorrow highlighted (tap a day to see it in the calendar); the session card is slimmer and labelled as today's (duration, XSS and Low/High/Peak on one line, no duplicate Focus tile or icon) with Xert's other suggestions folded into an "Other options" row; the phone's back gesture now returns to the previous tab or closes ride details instead of leaving the app.
 - **Build 46:** in the calendar, tapping anywhere on a day card (date, target, XSS table) opens its ride or planned session when the day has just one.
