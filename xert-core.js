@@ -1,6 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
+const CORE_BUILD = 50; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
@@ -150,6 +151,7 @@ function readCalendarItem(it, kind) {
     durationSec: num(it.duration ?? summary.duration ?? it.duration_s ?? summary.elapsed_time ?? summary.moving_time),
     xss: normXss(it.xss ?? summary.xss ?? it.target),
     path: it.path || null,
+    noWorkout: it.workout_id === null || it.workout_id === '', // Xert says there is no set workout behind it (undefined: unknown)
     notes: it.description || it.notes || '',
     startTime: localTime(it.start_time || it.time || it.start_date || it.date),
     breakthrough: btOf(it, summary) === 'bt', nearBreakthrough: btOf(it, summary) === 'near', medal: medalOf(it.medal ?? summary.medal) || medalFromFlag(it.breakthrough ?? summary.breakthrough),
