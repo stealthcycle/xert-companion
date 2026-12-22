@@ -86,6 +86,18 @@ function readWorkoutSegments(w) {
   return { segments: segs, totalSec: segs.reduce((a, s) => a + s.sec, 0), xss: normXss(w.xss), difficulty: num(w.difficulty), focus: w.focus || null, name: w.name, description: w.description };
 }
 
+// Workout behind a planned calendar activity. The calendar's `path` identifies the planned activity, not the workout,
+// so /workout/{path} answers 404 for it. /training/suggestions?alternatives_to={path} names the workout in `reference`
+// ({path, name, workout_id, duration, xss, difficulty}). `get(url)` resolves to JSON, or null when Xert has nothing.
+// Returns the /workout payload plus `planned_duration`, or null. sets: false skips the intervals (Magic Buckets rides).
+async function fetchPlannedWorkout(get, path, { sets = true } = {}) {
+  const ref = (await get(`/oauth/v2/training/suggestions?alternatives_to=${encodeURIComponent(path)}&limit=1`))?.reference || null;
+  const id = ref ? ref.workout_id : path; // no answer: the path may be a workout's own
+  const w = sets && id ? await get(`/oauth/v2/workout/${encodeURIComponent(id)}`) : null;
+  const planned_duration = num(ref?.duration);
+  return w || planned_duration ? { ...w, planned_duration } : null;
+}
+
 // Breakthrough flag as Xert may send it: boolean, number, medal string, or an object such as
 // {occurred, medal, near}. Returns 'bt', 'near' or null. Unknown shapes count as no breakthrough.
 function btStatus(v) {
@@ -283,4 +295,4 @@ function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, readSignature, readWorkoutSegments, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
+if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };

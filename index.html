@@ -800,7 +800,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 48 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 49 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
@@ -1161,7 +1161,7 @@ async function syncLive() {
     raw.workoutDetails = {};
     const m = buildModel(raw);
     if (m.wotd?.path) {
-      const w = await api('workout (wotd)', `/oauth/v2/workout/${encodeURIComponent(m.wotd.path)}`, { optional: true });
+      const w = m.wotd.assigned ? await plannedWorkout(m.wotd) : await api('workout (wotd)', `/oauth/v2/workout/${encodeURIComponent(m.wotd.path)}`, { optional: true });
       if (w) raw.workoutDetails[m.wotd.path] = w;
     }
     state.raw = raw; state.mode = 'live'; LS.set('mode', 'live');
@@ -1181,9 +1181,14 @@ async function syncLive() {
   }
 }
 
-async function ensureWorkoutDetail(path) {
+// Planned calendar activity -> its workout (see fetchPlannedWorkout in xert-core.js)
+function plannedWorkout(p) {
+  return fetchPlannedWorkout(url => api(`${url.includes('/suggestions') ? 'planned workout' : 'workout'} (${p.name})`, url, { optional: true }), p.path, { sets: !isXmb(p) });
+}
+
+async function ensureWorkoutDetail(path, planned = null) {
   if (!path || state.model.workoutDetails[path] || state.mode !== 'live') return;
-  const w = await api(`workout ${path}`, `/oauth/v2/workout/${encodeURIComponent(path)}`, { optional: true });
+  const w = planned ? await plannedWorkout(planned) : await api(`workout ${path}`, `/oauth/v2/workout/${encodeURIComponent(path)}`, { optional: true });
   if (w) { state.model.workoutDetails[path] = w; (state.raw.workoutDetails ||= {})[path] = w; }
 }
 
@@ -1495,7 +1500,8 @@ function renderWorkout(m) {
   // the reason is about today's target: hide it while previewing a workout from another day
   const otherDay = !isWotd && state.selected.source === 'calendar' && state.selected.ref?.date && localDay(state.selected.ref.date) !== isoLocal(0);
   $('woReason').classList.toggle('hidden', !m.focus.summary || !!otherDay);
-  const detail = wo?.path ? readWorkoutSegments(m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath]) : null;
+  const rawDetail = wo?.path ? m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath] : null;
+  const detail = readWorkoutSegments(rawDetail);
   if (!wo) {
     const d = m.xss.daily;
     if (d?.total > 0) {
@@ -1512,7 +1518,7 @@ function renderWorkout(m) {
     $('woBadge').textContent = [isWotd && wo.assigned ? m.targetLabel : null, wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
   }
   const xss = wo?.xss || detail?.xss || (isWotd ? m.xss.daily : null);
-  $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec);
+  $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec ?? rawDetail?.planned_duration);
   $('woXss').innerHTML = xss ? `${fx(xss.total)}<small>XSS</small>` : '—';
   const woFocus = wo?.focus || detail?.focus || null;
   $('woFocus').textContent = woFocus || '—';
@@ -1550,9 +1556,13 @@ async function selectWorkout(path, ref = null, source = 'suggestion', force = fa
   const m = state.model;
   if (!path && !ref || (!force && m.wotd && path && path === m.wotd.path)) state.selected = null;
   else state.selected = { path, ref, source };
-  render();
   const real = ref?.path || (path && !String(path).startsWith('cal:') ? path : null);
-  if (real) { await ensureWorkoutDetail(real); render(); }
+  if (real) {
+    state.loadingDetail = real;
+    try { render(); await ensureWorkoutDetail(real, source === 'calendar' ? ref : null); }
+    finally { if (state.loadingDetail === real) state.loadingDetail = null; }
+    render();
+  } else render();
 }
 
 function zoneFor(w, sig) {
@@ -1603,7 +1613,7 @@ function renderChart(detail, sig, wo) {
       box.innerHTML = bucketsHtml(target, state.selected ? null : state.model?.xss?.completed, sig);
       return;
     }
-    box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
+    box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : wo.path && state.loadingDetail === wo.path ? 'Loading intervals…' : state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
     return;
   }
   const k = wattScale();
@@ -1987,7 +1997,7 @@ async function sendToIcu() {
   const btn = $('icuSend'); btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const items = icuPlanItems(m.calendar, days);
-    for (const { p } of items) if (p.path) await ensureWorkoutDetail(p.path);
+    for (const { p } of items) if (p.path && !isXmb(p)) await ensureWorkoutDetail(p.path, p);
     const events = buildIcuEvents(items, m.workoutDetails, effectiveSig(), time);
     if (state.mode === 'demo') { $('icuInfo').textContent = `Demo: would send ${events.length} workouts. Connect Xert to send your real plan.`; state.diag['intervals.icu (demo)'] = { label: 'intervals.icu (demo)', path: 'POST /api/v1/athlete/' + athlete + '/events/bulk?upsert=true', status: 'not sent', ms: 0, body: events }; renderDiag(); return; }
     btn.textContent = 'Sending…';
