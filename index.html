@@ -402,6 +402,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 .rstat b { font-size: 1.05rem; font-weight: 700; color: var(--ink); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Toast */
+.update-bar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top, 0px) + .8rem); z-index: 60; width: max-content; box-shadow: 0 6px 20px rgba(0,0,0,.3); }
 .toast { position: fixed; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 95; max-width: calc(100% - 2rem); width: max-content; background: var(--card); border: 1px solid var(--line2); color: var(--ink); font-size: .95rem; font-weight: 500; padding: .65rem 1rem; border-radius: 999px; box-shadow: 0 12px 30px rgba(10,15,30,.25); display: none; align-items: center; gap: .55rem; }
 .toast.show { display: flex; animation: fade .2s ease; }
 .toast .ic { color: var(--good); } .toast.err .ic { color: var(--bad); } .toast.err { border-color: color-mix(in srgb, var(--bad) 45%, var(--line)); }
@@ -800,9 +801,10 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 49 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 50 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
+<button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
 <div id="toast" class="toast" role="status"><svg class="i sm ic" id="toastIcon"><use href="#i-check"/></svg><span id="toastText"></span></div>
 
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Ride details">
@@ -812,6 +814,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
+const BUILD = 50; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -989,6 +992,7 @@ function readWorkoutRef(o) {
   return {
     path: o.path || o.workout_id || o.planned_path || o.workoutId || null,
     altPath: o.planned_path || null,
+    noWorkout: 'workout_id' in o && !o.workout_id && !o.path,
     name: o.name || o.title || 'Workout',
     description: o.description || '',
     type: o.type || null,
@@ -1086,7 +1090,7 @@ function buildModel(raw) {
   let todayWo = wotd;
   if (!todayWo) {
     const p = calendar?.find(d => d.date === isoLocal(0))?.planned?.[0];
-    if (p) todayWo = { path: p.path, altPath: null, name: p.name, description: p.notes || '', type: null, durationSec: p.durationSec, xss: p.xss, difficulty: null, focus: null, kind: 'assigned', rating: null, assigned: true };
+    if (p) todayWo = { path: p.path, altPath: null, noWorkout: p.noWorkout, name: p.name, description: p.notes || '', type: null, durationSec: p.durationSec, xss: p.xss, difficulty: null, focus: null, kind: 'assigned', rating: null, assigned: true };
   }
 
   return {
@@ -1580,9 +1584,11 @@ function bucketsHtml(target, done, sig) {
     ['peak', 'Peak', 'var(--peak)', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
   ];
   const W = 64, H = 78, top = 6, bot = 74, inset = 7; // bucket: wider at the rim, narrower at the base
+  let left = false; // a needed bucket isn't full yet
   const cells = kinds.map(([k, label, col, band]) => {
     const t = num(target[k]) || 0, d = Math.max(0, num(done?.[k]) || 0);
     const on = t > 0.5, frac = on ? Math.min(1, d / t) : 0, full = on && d >= t - 0.5;
+    if (on && !full) left = true;
     const y = bot - frac * (bot - top);
     const xAt = yy => inset * (yy - top) / (bot - top); // side slant at height yy
     const shape = `M2 ${top} L${W - 2} ${top} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z`;
@@ -1598,7 +1604,7 @@ function bucketsHtml(target, done, sig) {
       <span class="bv">${on ? (done ? `${fx(Math.min(d, t))} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
       <span class="bb">${on ? esc(band) : 'not needed'}</span></div>`;
   }).join('');
-  return `<div class="buckets">${cells}</div><p class="bk-note">No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}</p>`;
+  return `<div class="buckets">${cells}</div><p class="bk-note">${left ? `No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}` : 'All buckets are full: today\'s target is done.'}</p>`;
 }
 
 function renderChart(detail, sig, wo) {
@@ -1607,8 +1613,10 @@ function renderChart(detail, sig, wo) {
   $('chartLabel').textContent = 'Interval profile';
   if (!detail) {
     const daily = state.model?.xss?.daily;
-    const target = wo?.xss || (!wo ? daily : null);
-    if (target?.total > 0 && (!wo || isXmb(wo) || !wo.path)) {
+    const target = wo?.xss || (!state.selected ? daily : null);
+    // after the day's ride Xert renames today's XMB entry to the day's target ("High Intensity Training"): still a free ride, keep its buckets
+    const doneToday = !state.selected && wo?.assigned && daily?.total > 0 && state.model.xss.remaining?.total === 0;
+    if (target?.total > 0 && (!wo || isXmb(wo) || !wo.path || wo.noWorkout || doneToday)) {
       $('chartReadout').textContent = 'Fill the buckets'; $('chartLabel').textContent = 'Magic Buckets';
       box.innerHTML = bucketsHtml(target, state.selected ? null : state.model?.xss?.completed, sig);
       return;
@@ -1820,7 +1828,7 @@ function renderCalendar(m) {
     const it = state.calItems[+b.dataset.ci];
     const day = b.dataset.iso || null;
     switchTab('home');
-    selectWorkout(it.path || `cal:${day}:${it.name}`, { path: it.path, name: it.name, description: it.notes, durationSec: it.durationSec, xss: it.xss, type: 'Planned', date: day }, 'calendar', true);
+    selectWorkout(it.path || `cal:${day}:${it.name}`, { path: it.path, noWorkout: it.noWorkout, name: it.name, description: it.notes, durationSec: it.durationSec, xss: it.xss, type: 'Planned', date: day }, 'calendar', true);
     // bring the workout card into view (on phone it sits below the status card)
     requestAnimationFrame(() => { const card = $('woTitle').closest('.card'); const top = card.getBoundingClientRect().top + scrollY - 12; window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' }); });
   });
@@ -2711,8 +2719,18 @@ function demoActivity(path, ref) {
 /* =====================================================================
    OFFLINE
    ===================================================================== */
-function registerSW() {
-  if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+async function showUpdateBar() { // only when the build now installed is newer than the one on screen
+  if ((await caches.keys()).some(k => +k.match(/-v(\d+)$/)?.[1] > BUILD)) $('updateBar').classList.remove('hidden');
+}
+function registerSW(onUpdate = showUpdateBar) {
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    const sw = navigator.serviceWorker;
+    let updating = !!sw.controller; // the very first install is not an update
+    sw.addEventListener('controllerchange', () => { if (updating) onUpdate(); updating = true; });
+    sw.register('sw.js', { updateViaCache: 'none' }).then(reg => document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') reg.update().catch(() => {}); // an installed app can stay open for days
+    })).catch(() => {});
+  }
   addEventListener('online', () => { renderChrome(); const c = LS.get('cache'); if (LS.get('token') && LS.get('mode') !== 'demo' && (!c || Date.now() - c.at > 10 * 60_000)) syncLive(); });
   addEventListener('offline', renderChrome);
 }
@@ -2721,6 +2739,13 @@ function registerSW() {
    BOOT
    ===================================================================== */
 (async function boot() {
+  // This page and xert-core.js come from different builds (a release is still spreading): don't run the mix, try again
+  if (typeof CORE_BUILD === 'undefined' || CORE_BUILD !== BUILD) {
+    document.body.innerHTML = '<p style="text-align:center;padding:30vh 1.5rem 0">Finishing an update. This can take a few minutes, and the app opens by itself.</p>';
+    registerSW(() => location.reload());
+    setTimeout(() => location.reload(), 15_000);
+    return;
+  }
   fillSettings(); registerSW(); applyThemeUi();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.model && state.tab === 'signature' && renderTrends(state.model), 200); });

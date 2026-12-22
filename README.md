@@ -57,8 +57,13 @@ Localhost only works on the computer running it. To use it on your phone, host t
 - The app was tested end to end in a headless browser against a mock Xert server: PKCE sign-in, token refresh, parallel sync, calendar fallback, suggestion preview and HTML escaping.
 - It has **not** yet run against your real Xert account. The docs did not show complete field lists for `/oauth/v2/calendar` and `/oauth/v2/workout/{path}`, so those readers accept several likely shapes (including the v1 names `xss/xlss/xhss/xpss` and `workout[]` sets with `power`, `duration`, `interval_count`, `power_rest`, `duration_rest`). If a tile shows "—" after you connect, open **Sync diagnostics**: it shows the exact JSON Xert returned, which is what to adjust the reader for.
 
+## Releasing
+
+Raise the build number in all four places, or phones keep the old version: `BUILD` in `sw.js`, `BUILD` and the footer in `index.html`, and `CORE_BUILD` in `xert-core.js`. On localhost the service worker steps aside, so edits show on reload.
+
 ## Changes
 
+- **Build 50:** fix: an update can no longer mix files from two builds (the "fetchPlannedWorkout is not defined" sync error). The app downloads a new build whole, checks that its files belong together, and only then switches to it; until then it keeps running the current one. "New version ready" appears when there is one to load. Also: the Magic Buckets stay on Today after the ride. Xert then renames the XMB entry to the day's target (for example "High Intensity Training"), which the app took for a workout with missing intervals.
 - **Build 49:** fix: a planned workout opened from the calendar shows its intervals and duration. The app was asking Xert for the workout with the calendar entry's ID, which Xert doesn't recognise as a workout; it now looks up the workout behind the entry first. Sending to intervals.icu (in the app and the daily job) uses the same lookup, so planned workouts go with their real intervals instead of an estimated shape.
 - **Build 48:** fix: a rest day no longer shows a sync error. When Xert answers "nothing here" (404 or 204) for today's workout, target or similar, the app treats it as no data instead of a failed call, and an empty or "Rest" workout placeholder is ignored.
 - **Build 47:** Today gets a "Next 7 days" strip of XSS targets with tomorrow highlighted (tap a day to see it in the calendar); the session card is slimmer and labelled as today's (duration, XSS and Low/High/Peak on one line, no duplicate Focus tile or icon) with Xert's other suggestions folded into an "Other options" row; the phone's back gesture now returns to the previous tab or closes ride details instead of leaving the app.
