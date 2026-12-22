@@ -211,6 +211,8 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .chart > .row { font-size: .85rem; color: var(--muted); padding: 0 .15rem .35rem; font-weight: 600; }
 .chart > div > svg { width: 100%; height: 7.5rem; display: block; overflow: visible; }
 .buckets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; padding: .35rem 0 .1rem; }
+.wo-desc.clamp:not(:empty) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.desc-more { background: none; border: 0; margin-right: .9rem; padding: .35rem 0; font: inherit; font-size: .88rem; font-weight: 600; color: var(--brand); cursor: pointer; }
 .bkt { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .1rem; min-width: 0; }
 .bkt svg { width: 100%; max-width: 5.2rem; height: auto !important; overflow: visible; margin-bottom: .25rem; }
 .bkt b { font-size: .9rem; font-weight: 700; }
@@ -637,7 +639,8 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <span id="woBadge" class="c-mu" style="font-size:.85rem;font-weight:600"></span>
         </div>
         <h3 id="woTitle" class="wo-title">—</h3>
-        <p id="woDesc" class="wo-desc"></p>
+        <p id="woDesc" class="wo-desc clamp"></p>
+        <button id="woDescMore" class="desc-more hidden" aria-controls="woDesc" aria-expanded="false" onclick="toggleDesc()">Show more</button>
         <p id="woReason" class="reason phone-only hidden"></p>
         <button id="backToWotd" class="back hidden" onclick="selectWorkout(null)">← Back to today</button>
         <div class="wo-meta">
@@ -801,7 +804,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 50 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 51 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -814,7 +817,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 50; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 51; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1521,6 +1524,7 @@ function renderWorkout(m) {
     $('woDesc').textContent = wo.description || detail?.description || (isXmb(wo) ? 'Xert Magic Buckets: reach your XSS target without following a pre-defined workout. Use it in Xert EBC, on a Karoo or with the Garmin Connect IQ field.' : '');
     $('woBadge').textContent = [isWotd && wo.assigned ? m.targetLabel : null, wo.type, wo.rating != null ? `★ ${wo.rating}` : null].filter(Boolean).join(' · ');
   }
+  foldDesc();
   const xss = wo?.xss || detail?.xss || (isWotd ? m.xss.daily : null);
   $('woDur').textContent = fmtDur(wo?.durationSec ?? detail?.totalSec ?? rawDetail?.planned_duration);
   $('woXss').innerHTML = xss ? `${fx(xss.total)}<small>XSS</small>` : '—';
@@ -1569,6 +1573,21 @@ async function selectWorkout(path, ref = null, source = 'suggestion', force = fa
   } else render();
 }
 
+// Long workout descriptions start folded to two lines; "Show more" appears only when something is hidden
+let descShown = '';
+function foldDesc() {
+  const p = $('woDesc'), text = p.textContent;
+  if (text !== descShown) { descShown = text; setDescOpen(false); }
+  if (p.classList.contains('clamp') && p.clientHeight) $('woDescMore').classList.toggle('hidden', p.scrollHeight <= p.clientHeight + 2);
+  else if (!text) $('woDescMore').classList.add('hidden');
+}
+function setDescOpen(open) {
+  $('woDesc').classList.toggle('clamp', !open);
+  $('woDescMore').textContent = open ? 'Show less' : 'Show more';
+  $('woDescMore').setAttribute('aria-expanded', String(open));
+}
+function toggleDesc() { setDescOpen($('woDesc').classList.contains('clamp')); }
+
 function zoneFor(w, sig) {
   const tp = sig.tp || 250, pp = sig.pp || tp * 4;
   if (w == null || w < tp) return 'low';
@@ -1601,7 +1620,7 @@ function bucketsHtml(target, done, sig) {
         ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" style="stroke:${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       </svg>
       <b style="color:${on ? (k === 'high' ? 'var(--high-ink)' : col) : 'var(--muted)'}">${label}</b>
-      <span class="bv">${on ? (done ? `${fx(Math.min(d, t))} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
+      <span class="bv">${on ? (done ? `${fx(d)} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
       <span class="bb">${on ? esc(band) : 'not needed'}</span></div>`;
   }).join('');
   return `<div class="buckets">${cells}</div><p class="bk-note">${left ? `No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}` : 'All buckets are full: today\'s target is done.'}</p>`;
@@ -2748,6 +2767,7 @@ function registerSW(onUpdate = showUpdateBar) {
   }
   fillSettings(); registerSW(); applyThemeUi();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+  new ResizeObserver(foldDesc).observe($('woDesc')); // width changes, and the tab becoming visible
   let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.model && state.tab === 'signature' && renderTrends(state.model), 200); });
   await handleRedirect();
   history.replaceState({ tab: state.tab || 'home' }, '');
