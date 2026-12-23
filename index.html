@@ -605,7 +605,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
               <dt>XSS</dt><dd>Xert Strain Score: how much training stress a ride adds, like TSS.</dd>
               <dt>Low / High / Peak (L / H / P)</dt><dd>The XSS split by intensity. Low is below threshold (endurance), High is above threshold and uses HIE, Peak is short maximal efforts near PP. "66L / 14H / 4P" means 66 Low, 14 High and 4 Peak.</dd>
               <dt>TP, HIE, PP, LTP</dt><dd>Your fitness signature. TP is threshold power, about what you can hold for an hour. HIE is your high-intensity energy above TP, in kJ. PP is peak power for a few seconds. LTP is the lower threshold, the top of easy riding.</dd>
-              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left.</dd>
+              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left. Low, High and Peak are counted separately: extra Low doesn't make up for missing High, so a little can remain even when Done is above the target.</dd>
             </dl>
           </details>
         </div>
@@ -804,7 +804,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 51 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 53 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -817,7 +817,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 51; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 53; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1109,7 +1109,7 @@ function buildModel(raw) {
     user: { name: user.name || user.username || null, weight: num(user.weight) },
     focus: { name: reason.focus || user.athlete_type || null, difficulty: num(reason.difficulty), phase: reason.phase || null, summary: reason.summary || null, intensity: reason.intensity || null },
     targetLabel: targetLabel(daily, reason),
-    xss: { daily, completed, remaining },
+    xss: { daily, completed, remaining: wholeLeft(remaining) },
     wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
     history, medals,

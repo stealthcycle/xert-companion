@@ -1,7 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
-const CORE_BUILD = 51; // keep equal to BUILD in index.html and sw.js
+const CORE_BUILD = 53; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
@@ -51,6 +51,14 @@ function normXss(o) {
 function addXss(a, b) {
   if (!b) return a; if (!a) return { ...b };
   return { total: (a.total || 0) + (b.total || 0), low: (a.low || 0) + (b.low || 0), high: (a.high || 0) + (b.high || 0), peak: (a.peak || 0) + (b.peak || 0) };
+}
+
+// XSS left today in whole points, with a total that is the sum of its Low / High / Peak parts as shown.
+// Rounding Xert's total on its own can give "2 left" next to 0 / 1 / 0.
+function wholeLeft(x) {
+  if (!x || (x.low == null && x.high == null && x.peak == null)) return x;
+  const [low, high, peak] = [x.low, x.high, x.peak].map(v => Math.round(v || 0));
+  return { total: low + high + peak, low, high, peak };
 }
 
 const fx = v => v == null ? '—' : String(round(v));
@@ -297,4 +305,4 @@ function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
+if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, wholeLeft, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
