@@ -323,6 +323,18 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .session.tap { cursor: pointer; transition: background .12s; -webkit-tap-highlight-color: transparent; }
 .session.tap:hover { background: color-mix(in srgb, var(--brand) 5%, var(--card)); }
 .session.tap:active { background: color-mix(in srgb, var(--brand) 10%, var(--card)); }
+.wx { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .7rem; font-size: .88rem; color: var(--muted); }
+.wx b { color: var(--ink); font-weight: 700; }
+.wx .wx-c { display: inline-flex; align-items: center; gap: .35rem; color: var(--ink2); font-weight: 600; }
+.wx.far { opacity: .75; }
+.wx-i { width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: var(--muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.wx-i.k-sun { stroke: var(--warn); } .wx-i.k-rain, .wx-i.k-snow { stroke: var(--low); } .wx-i.k-storm { stroke: var(--purple); }
+.wx-src { font-size: .8rem; color: var(--muted); margin: 0; }
+.wx-src a { color: inherit; text-decoration: underline; }
+.wx-src button { color: var(--brand); font-weight: 600; background: none; border: 0; padding: .35rem 0; cursor: pointer; }
+#weekWx:not(:empty) { margin-top: .5rem; }
+#woWx:not(:empty) { margin-top: .6rem; }
+.wk-day .wxs { display: flex; flex-direction: column; align-items: center; gap: .1rem; font-size: .8rem; font-weight: 600; color: var(--ink2); min-height: 2.5rem; }
 .nothing { font-size: .9rem; color: var(--muted); font-style: italic; }
 
 /* Fitness */
@@ -532,6 +544,12 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M2 12h3l3-7 4 14 3-9 2 2h5"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="w-part" viewBox="0 0 24 24"><path d="M8 2v1.5M2.5 8H4M3.8 3.8l1.1 1.1M12.2 3.8l-1.1 1.1M5.2 10.3a3.7 3.7 0 1 1 6-3.8"/><path d="M9 20a4 4 0 0 1-.3-8 5.5 5.5 0 0 1 10.5 1.2A3.5 3.5 0 0 1 18.5 20z"/></symbol>
+    <symbol id="w-cloud" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 2)"/></symbol>
+    <symbol id="w-fog" viewBox="0 0 24 24"><path d="M4 7h13M7 11h13M4 15h13M8 19h11"/></symbol>
+    <symbol id="w-rain" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 -1)"/><path d="M8 18.5l-1 3M12.5 18.5l-1 3M17 18.5l-1 3"/></symbol>
+    <symbol id="w-snow" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 -1)"/><path d="M8 19h.01M12 21.5h.01M16 19h.01"/></symbol>
+    <symbol id="w-storm" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 -1)"/><path d="M13 13l-3 4.5h4l-3 4.5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   </defs>
@@ -630,6 +648,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
             <button class="linkbtn" onclick="switchTab('calendar')">Calendar →</button>
           </div>
           <div id="weekStrip" class="week-strip"></div>
+          <p id="weekWx" class="wx-src"></p>
         </div>
       </div>
 
@@ -649,6 +668,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <span class="wm-mix"><b id="woLow" class="c-low">—</b><b id="woHigh" class="c-high"></b><b id="woPeak" class="c-peak"></b></span>
           <span id="woFocusLine" class="wm-focus hidden">Focus: <b id="woFocus">—</b></span>
         </div>
+        <div id="woWx"></div>
         <div class="chart">
           <div class="row"><span id="chartLabel">Interval profile</span><span id="chartReadout" class="c-br" style="text-align:right">Tap a bar for details</span></div>
           <div id="chartBox"></div>
@@ -760,7 +780,25 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <button id="disconnectBtn" class="btn btn-danger" onclick="disconnect()">Disconnect</button>
         </div>
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
-        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, and OpenStreetMap for the map images. Disconnect revokes the token and deletes the saved sync.</p>
+        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, OpenStreetMap for the map images, and Open-Meteo for the weather if you set a location. Disconnect revokes the token and deletes the saved sync.</p>
+      </div>
+
+      <div class="card" id="wxCard">
+        <div class="hrow">
+          <div class="ico cyan"><svg><use href="#w-part"/></svg></div>
+          <div><h2>Weather</h2><p>Daily forecast for your planned days</p></div>
+        </div>
+        <p id="wxInfo" class="sub" role="status"></p>
+        <form class="field" onsubmit="event.preventDefault(); searchPlace()">
+          <label for="wxPlace">Where you ride</label>
+          <div class="copyrow"><input id="wxPlace" autocomplete="off" spellcheck="false" placeholder="Town or postcode" /><button class="btn btn-soft">Search</button></div>
+        </form>
+        <div id="wxResults" class="list" style="margin-top:.5rem"></div>
+        <div class="btn-row">
+          <button class="btn btn-soft" onclick="useMyLocation()">Use my location</button>
+          <button id="wxOff" class="btn btn-soft hidden" onclick="setPlace(null)">Turn weather off</button>
+        </div>
+        <p class="sub" style="margin-top:.9rem">Your location is saved on this device, rounded to about 1 km, and sent only to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, which supplies the forecast (up to 16 days, CC BY 4.0).</p>
       </div>
 
       <div class="card" id="icuCard">
@@ -804,7 +842,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 54 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 55 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -817,7 +855,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 54; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 55; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1184,7 +1222,7 @@ async function syncLive() {
     state.syncError = { msg: expired ? 'Your Xert sign-in has expired' : /Rate limited/.test(e.message) ? e.message : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert" : e.message, expired };
     if (expired) LS.del('token');
   } finally {
-    state.syncing = false; setBusy(false); render();
+    state.syncing = false; setBusy(false); render(); loadWeather();
   }
 }
 
@@ -1537,6 +1575,7 @@ function renderWorkout(m) {
   $('woLow').textContent = xss ? `${fx(xss.low)} Low` : '—';
   $('woHigh').textContent = xss ? `${f1(xss.high)} High` : '';
   $('woPeak').textContent = xss ? `${f1(xss.peak)} Peak` : '';
+  renderWoWeather();
   renderChart(detail, effectiveSig(), wo);
 
   const btn = $('markBtn');
@@ -1694,12 +1733,13 @@ function renderWeek(m) {
     const x = xOf(d), t = x?.total || 0, dt = dateFromIso(d.date);
     const h = v => `${Math.max(0, (v || 0) / max * 100)}%`;
     const split = x?.low != null ? `<div class="bg-low" style="height:${h(x.low)}"></div><div class="bg-high" style="height:${h(x.high)}"></div><div class="bg-peak" style="height:${h(x.peak)}"></div>` : t ? `<div class="bg-low" style="height:${h(t)}"></div>` : '';
-    const name = d.planned[0]?.name;
-    const label = `${i === 0 ? 'Tomorrow, ' : ''}${dt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${t ? `${fx(t)} XSS${x?.low != null ? ` (${lhp(x)})` : ''}` : 'rest day'}${name ? `, ${name}` : ''}`;
+    const name = d.planned[0]?.name, wx = weatherFor(d.date);
+    const label = `${i === 0 ? 'Tomorrow, ' : ''}${dt.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}: ${t ? `${fx(t)} XSS${x?.low != null ? ` (${lhp(x)})` : ''}` : 'rest day'}${name ? `, ${name}` : ''}${wx ? `. ${wxKind(wx)[1]}, ${fx(wx.max)}°${wx.rain != null ? `, ${fx(wx.rain)}% chance of rain` : ''}` : ''}`;
     return `<button class="wk-day${i === 0 ? ' tmrw' : ''}" data-date="${d.date}" aria-label="${esc(label)}" title="${esc(label)}">
       <span class="v${t ? '' : ' rest'}">${t ? fx(t) : '–'}</span><span class="bars" aria-hidden="true">${split}</span>
-      <span class="dl">${i === 0 ? 'Tmrw' : esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span></button>`;
+      <span class="dl">${i === 0 ? 'Tmrw' : esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span>${wx ? `<span class="wxs" aria-hidden="true">${wxIcon(wxKind(wx)[0])}${fx(wx.max)}°</span>` : ''}</button>`;
   }).join('');
+  $('weekWx').innerHTML = weatherSource();
   box.querySelectorAll('.wk-day').forEach(b => b.onclick = () => {
     switchTab('calendar');
     requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector(`#calFeed .day[data-date="${b.dataset.date}"]`)?.scrollIntoView({ block: 'center' })));
@@ -1740,6 +1780,111 @@ function xssBarInner(x) {
   if (!x || !(x.total > 0) || x.low == null) return '';
   const t = Math.max(1, (x.low || 0) + (x.high || 0) + (x.peak || 0));
   return `<div class="bg-low" style="width:${(x.low || 0) / t * 100}%"></div><div class="bg-high" style="width:${(x.high || 0) / t * 100}%"></div><div class="bg-peak" style="width:${(x.peak || 0) / t * 100}%"></div>`;
+}
+
+/* ---------- Weather (Open-Meteo daily forecast, no key; nothing is requested until a location is set) ---------- */
+const WX_DAYS = 16, WX_MAX_AGE = 60 * 60_000;
+const WX_CODES = { 0: ['sun', 'Sunny'], 1: ['sun', 'Mostly sunny'], 2: ['part', 'Partly cloudy'], 3: ['cloud', 'Cloudy'], 45: ['fog', 'Fog'], 48: ['fog', 'Freezing fog'],
+  51: ['rain', 'Light drizzle'], 53: ['rain', 'Drizzle'], 55: ['rain', 'Heavy drizzle'], 56: ['rain', 'Freezing drizzle'], 57: ['rain', 'Freezing drizzle'],
+  61: ['rain', 'Light rain'], 63: ['rain', 'Rain'], 65: ['rain', 'Heavy rain'], 66: ['rain', 'Freezing rain'], 67: ['rain', 'Freezing rain'],
+  71: ['snow', 'Light snow'], 73: ['snow', 'Snow'], 75: ['snow', 'Heavy snow'], 77: ['snow', 'Snow grains'],
+  80: ['rain', 'Light showers'], 81: ['rain', 'Showers'], 82: ['rain', 'Heavy showers'], 85: ['snow', 'Snow showers'], 86: ['snow', 'Heavy snow showers'],
+  95: ['storm', 'Thunderstorm'], 96: ['storm', 'Thunderstorm, hail'], 97: ['storm', 'Heavy thunderstorm'], 99: ['storm', 'Thunderstorm, hail'] };
+const placeKey = p => p ? `${p.lat},${p.lon}` : '';
+// Stored forecast: { at, key, days: { 'YYYY-MM-DD': { code, max, min, rain, wind, gust, dir } } }
+function wxStore() { const w = LS.get('weather'), p = LS.get('place'); return p && w?.key === placeKey(p) ? w : null; }
+function readForecast(j) {
+  const d = j?.daily || {}, days = {};
+  arr(d.time).forEach((date, i) => {
+    const at = k => num(d[k]?.[i]);
+    const x = { code: at('weather_code'), max: at('temperature_2m_max'), min: at('temperature_2m_min'), rain: at('precipitation_probability_max'), wind: at('wind_speed_10m_max'), gust: at('wind_gusts_10m_max'), dir: at('wind_direction_10m_dominant') };
+    if (x.code != null && x.max != null) days[date] = x; // the last days can come back empty
+  });
+  return days;
+}
+function demoForecast() {
+  const codes = [2, 0, 61, 3, 1, 80, 2, 0, 95, 3, 1, 63, 2, 0, 45, 1];
+  return Object.fromEntries(codes.map((code, i) => [isoLocal(i), { code, max: 19 + (i * 5) % 9, min: 9 + (i * 3) % 5, rain: code >= 95 ? 70 : code >= 51 ? 80 : code * 5, wind: 12 + (i * 7) % 19, gust: 24 + (i * 11) % 30, dir: (i * 70) % 360 }]));
+}
+function weatherFor(date) {
+  const w = LS.get('place') ? wxStore()?.days : state.mode === 'demo' ? demoForecast() : null;
+  return w?.[date] || null;
+}
+async function loadWeather(force = false) {
+  const p = LS.get('place'), key = placeKey(p), have = wxStore();
+  if (!p || !navigator.onLine || state.wxBusy === key || (!force && have && Date.now() - have.at < WX_MAX_AGE)) return;
+  state.wxBusy = key; state.wxError = false;
+  try {
+    const q = new URLSearchParams({ latitude: p.lat, longitude: p.lon, timezone: 'auto', forecast_days: WX_DAYS,
+      daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant' });
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const days = readForecast(await r.json());
+    if (!Object.keys(days).length) throw new Error('empty forecast');
+    if (placeKey(LS.get('place')) === key) LS.set('weather', { at: Date.now(), key, days });
+  } catch { if (placeKey(LS.get('place')) === key) state.wxError = true; } // the last forecast stays on screen
+  finally { if (state.wxBusy === key) state.wxBusy = null; }
+  renderWeather();
+}
+// redraw what shows weather, keeping the calendar where the reader left it
+function renderWeather() {
+  const m = state.model; renderWxCard(); if (!m) return;
+  const feed = $('calFeed'), top = feed.scrollTop;
+  renderWeek(m); renderWoWeather(); renderCalendar(m); feed.scrollTop = top;
+}
+const wxIcon = k => `<svg class="wx-i k-${k}" aria-hidden="true"><use href="#${k === 'sun' ? 'i-sun' : 'w-' + k}"/></svg>`;
+const wxKind = x => WX_CODES[x.code] || ['cloud', 'Mixed'];
+function weatherHtml(date) {
+  const x = weatherFor(date); if (!x) return '';
+  const [k, label] = wxKind(x), far = dayDiff(date) > 7;
+  const from = x.dir != null ? ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(x.dir / 45) % 8] + ' ' : '';
+  return `<div class="wx${far ? ' far' : ''}"><span class="wx-c">${wxIcon(k)}${label}</span><span><b>${fx(x.max)}°</b>${x.min != null ? ` / ${fx(x.min)}°` : ''}</span>${x.rain != null ? `<span>Rain ${fx(x.rain)}%</span>` : ''}${x.wind != null ? `<span>Wind ${from}${fx(x.wind)} km/h${x.gust >= 40 ? `, gusts ${fx(x.gust)}` : ''}</span>` : ''}${far ? '<span>Early outlook</span>' : ''}</div>`;
+}
+function weatherSource() {
+  const p = LS.get('place'), btn = t => `<button onclick="openWeather()">${t}</button>`;
+  if (!p) return state.mode === 'demo' ? `Sample weather · ${btn('Set your location')}` : btn('Add the weather: set your location');
+  const w = wxStore();
+  const src = !w ? (state.wxError ? "Weather couldn't be loaded" : navigator.onLine ? 'Loading weather…' : 'No weather while offline')
+    : `Weather for ${esc(p.name)}${Date.now() - w.at > 6 * 36e5 ? ` from ${new Date(w.at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })}` : ''} by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>`;
+  return `${src} · ${btn('Change')}`;
+}
+function renderWoWeather() {
+  const s = state.selected, iso = s?.source === 'calendar' && s.ref?.date ? localDay(s.ref.date) : isoLocal(0);
+  $('woWx').innerHTML = weatherHtml(iso);
+}
+function openWeather() { switchTab('settings'); requestAnimationFrame(() => requestAnimationFrame(() => $('wxCard').scrollIntoView({ block: 'center' }))); }
+function renderWxCard() {
+  const p = LS.get('place');
+  $('wxOff').classList.toggle('hidden', !p);
+  $('wxInfo').innerHTML = !p ? 'No location set.' : `Showing weather for <b>${esc(p.name)}</b>.${state.wxError ? ' The last update failed; it will try again when you next open or sync the app.' : ''}`;
+}
+function setPlace(p) {
+  if (p) LS.set('place', { name: p.name, lat: round(p.lat, 2), lon: round(p.lon, 2) }); else LS.del('place');
+  LS.del('weather'); state.wxError = false; $('wxResults').innerHTML = ''; $('wxPlace').value = '';
+  toast(p ? `Weather set to ${p.name}.` : 'Weather turned off.');
+  renderWeather(); loadWeather(true);
+}
+async function searchPlace() {
+  const name = $('wxPlace').value.trim(), box = $('wxResults');
+  if (name.length < 2) { box.innerHTML = '<p class="sub">Type at least 2 letters.</p>'; return; }
+  const n = state.wxSearch = (state.wxSearch || 0) + 1;
+  box.innerHTML = '<p class="sub">Searching…</p>';
+  let found;
+  try {
+    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?${new URLSearchParams({ name, count: 5, language: 'en', format: 'json' })}`);
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    found = arr((await r.json()).results);
+  } catch { if (n === state.wxSearch) box.innerHTML = '<p class="sub">The search didn\'t work. Check your connection and try again.</p>'; return; }
+  if (n !== state.wxSearch) return; // a newer search is running
+  if (!found.length) { box.innerHTML = '<p class="sub">No place found. Try the nearest larger town.</p>'; return; }
+  box.innerHTML = found.map((f, i) => `<button class="item" data-i="${i}"><span style="min-width:0"><span class="n">${esc(f.name)}</span><span class="m">${esc([f.admin1, f.country].filter(Boolean).join(', '))}</span></span><span class="c-dim">›</span></button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { const f = found[+b.dataset.i]; setPlace({ name: f.name, lat: f.latitude, lon: f.longitude }); });
+}
+function useMyLocation() {
+  if (!navigator.geolocation) { toast("This browser can't share a location. Search for your town instead.", true); return; }
+  toast('Finding your location…');
+  navigator.geolocation.getCurrentPosition(g => setPlace({ name: 'your location', lat: g.coords.latitude, lon: g.coords.longitude }),
+    e => toast(e.code === 1 ? 'Location access is blocked. Search for your town instead.' : "Couldn't find your location. Search for your town instead.", true), { maximumAge: 36e5, timeout: 15_000 });
 }
 
 /* ---------- Calendar ---------- */
@@ -1817,6 +1962,7 @@ function renderCalendar(m) {
         <span><span class="date">${esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span><span class="wd">${esc(dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span>${badge}${bt}</span>
         <span class="tgt">Target: <b>${target ? fx(target.total) + ' XSS' : '--'}</b></span>
       </div>
+      ${off >= 0 ? weatherHtml(d.date) : ''}
       ${table ? `<div class="xtable">${table}</div>` : ''}
       ${sessions}${empty}
     </div>`;
@@ -1828,7 +1974,7 @@ function renderCalendar(m) {
   const sep = (cls, txt) => `<div class="cal-sep ${cls}"><span>${txt}</span></div>`;
   feed.innerHTML = (pastDays.length ? sep('s-past', `Earlier · ${pastRides} ride${pastRides === 1 ? '' : 's'} in ${pastDays.length} days`) + pastDays.map(dayHtml).join('') : '')
     + todayDays.map(dayHtml).join('')
-    + (futureDays.length ? sep('s-future', 'Coming up') + futureDays.map(dayHtml).join('') : '');
+    + (futureDays.length ? sep('s-future', 'Coming up') + `<p class="wx-src">${weatherSource()}</p>` + futureDays.map(dayHtml).join('') : '');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough, medal: it.medal });
@@ -2054,7 +2200,7 @@ function renderSettings() {
     : (c.clientId ? 'Not connected. Tap Save & authorise.' : 'Add your client ID to connect. Until then the app shows demo data.');
 }
 function fillSettings() {
-  fillIcu();
+  fillIcu(); renderWxCard();
   const c = cfg();
   $('clientId').value = LS.get('cfg', {}).clientId && LS.get('cfg', {}).clientId !== DEFAULT_CLIENT_ID ? LS.get('cfg', {}).clientId : (DEFAULT_CLIENT_ID ? '' : c.clientId || '');
   $('clientId').placeholder = DEFAULT_CLIENT_ID ? 'Optional: your own xa_… ID' : 'xa_…';
@@ -2752,7 +2898,7 @@ function registerSW(onUpdate = showUpdateBar) {
       if (document.visibilityState === 'visible') reg.update().catch(() => {}); // an installed app can stay open for days
     })).catch(() => {});
   }
-  addEventListener('online', () => { renderChrome(); const c = LS.get('cache'); if (LS.get('token') && LS.get('mode') !== 'demo' && (!c || Date.now() - c.at > 10 * 60_000)) syncLive(); });
+  addEventListener('online', () => { renderChrome(); loadWeather(); const c = LS.get('cache'); if (LS.get('token') && LS.get('mode') !== 'demo' && (!c || Date.now() - c.at > 10 * 60_000)) syncLive(); });
   addEventListener('offline', renderChrome);
 }
 
@@ -2786,7 +2932,9 @@ function registerSW(onUpdate = showUpdateBar) {
   } else {
     loadDemo();
   }
+  loadWeather();
   document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadWeather();
     const c = LS.get('cache');
     if (document.visibilityState === 'visible' && LS.get('token') && LS.get('mode') !== 'demo' && (!c || Date.now() - c.at > 10 * 60_000)) syncLive();
   });
