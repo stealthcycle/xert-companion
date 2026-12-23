@@ -587,8 +587,8 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           </div>
           <div class="kpis">
             <div class="kpi text" data-k="navy"><span class="kl">Focus</span><span id="focusChip" class="kv">—</span><span id="focusSub" class="ks"></span></div>
-            <div class="kpi" data-k="green"><span class="kl">Remaining</span><span id="remVal" class="kv">—</span><span id="remSub" class="ks"></span></div>
-            <div class="kpi" data-k="orange"><span class="kl">Completed</span><span id="doneVal" class="kv">—</span><span id="doneSub" class="ks"></span></div>
+            <div class="kpi" data-k="green"><span class="kl">Remaining</span><span id="remVal" class="kv">—</span><span id="remSub" class="ks" style="white-space:normal"></span></div>
+            <div class="kpi" data-k="orange"><span class="kl">Completed</span><span id="doneVal" class="kv">—</span><span id="doneSub" class="ks" style="white-space:normal"></span></div>
           </div>
           <div class="divide" style="padding-top:.9rem">
             <div class="row day-head" style="font-size:.95rem;margin-bottom:.45rem"><span class="c-mu" style="font-weight:600">Today's target</span><span id="progLabel" style="font-weight:700">—</span></div>
@@ -605,7 +605,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
               <dt>XSS</dt><dd>Xert Strain Score: how much training stress a ride adds, like TSS.</dd>
               <dt>Low / High / Peak (L / H / P)</dt><dd>The XSS split by intensity. Low is below threshold (endurance), High is above threshold and uses HIE, Peak is short maximal efforts near PP. "66L / 14H / 4P" means 66 Low, 14 High and 4 Peak.</dd>
               <dt>TP, HIE, PP, LTP</dt><dd>Your fitness signature. TP is threshold power, about what you can hold for an hour. HIE is your high-intensity energy above TP, in kJ. PP is peak power for a few seconds. LTP is the lower threshold, the top of easy riding.</dd>
-              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left. Low, High and Peak are counted separately: extra Low doesn't make up for missing High, so a little can remain even when Done is above the target.</dd>
+              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left. Low, High and Peak are counted separately: extra Low doesn't make up for missing High, so a little can remain even when Done is above the target. A ✓ means the target counts as met, from about 80% (estimated from what Xert ticks).</dd>
             </dl>
           </details>
         </div>
@@ -804,7 +804,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 53 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 54 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -817,7 +817,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 53; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 54; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1109,7 +1109,7 @@ function buildModel(raw) {
     user: { name: user.name || user.username || null, weight: num(user.weight) },
     focus: { name: reason.focus || user.athlete_type || null, difficulty: num(reason.difficulty), phase: reason.phase || null, summary: reason.summary || null, intensity: reason.intensity || null },
     targetLabel: targetLabel(daily, reason),
-    xss: { daily, completed, remaining: wholeLeft(remaining) },
+    xss: { daily, completed, remaining: shownLeft(remaining) },
     wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
     history, medals,
@@ -1456,6 +1456,8 @@ function renderChrome() {
   }
 }
 
+const leftTotal = v => v < 10 ? f1(v) : fx(v); // a small rest keeps its decimal, so it matches its parts
+
 function renderHome(m) {
   const s = m.status, st = statusStyle(s.freshness);
   $('formIco').style.background = st.color;
@@ -1470,15 +1472,15 @@ function renderHome(m) {
   $('focusChip').textContent = m.focus.name || '—';
   $('focusSub').textContent = [m.focus.difficulty != null ? `Diff ${fx(m.focus.difficulty)}` : null, m.focus.phase].filter(Boolean).join(' · ');
   const { daily, completed, remaining } = m.xss;
-  $('remVal').innerHTML = remaining ? `${fx(remaining.total)}<small>XSS</small>` : '—';
-  $('remSub').textContent = remaining ? lhp(remaining) : '';
+  $('remVal').innerHTML = remaining ? `${leftTotal(remaining.total)}<small>XSS</small>` : '—';
+  $('remSub').textContent = remaining ? lhp(remaining).replaceAll(' / ', '\u200a/\u200a') : '';
   $('doneVal').innerHTML = completed ? `${fx(completed.total)}<small>XSS</small>` : '—';
-  $('doneSub').textContent = completed ? lhp(completed) : '';
+  $('doneSub').textContent = completed ? lhp(completed).replaceAll(' / ', '\u200a/\u200a') : '';
   const pct = daily?.total > 0 && completed ? Math.min(100, Math.round(completed.total / daily.total * 100)) : 0;
-  $('progLabel').textContent = daily ? `${fx(completed?.total ?? 0)} / ${fx(daily.total)} XSS` : '—';
+  $('progLabel').textContent = daily ? `${dayMet(daily, completed) ? '✓ ' : ''}${fx(completed?.total ?? 0)} / ${fx(daily.total)} XSS` : '—';
   $('progLabel2').textContent = $('progLabel').textContent;
   $('dayBar').innerHTML = dayBarInner(daily, completed, remaining);
-  $('dayBar').setAttribute('aria-label', daily ? `Today's target: ${fx(completed?.total ?? 0)} of ${fx(daily.total)} XSS done${remaining ? `, ${lhp(remaining)} left` : ''}` : 'No target today');
+  $('dayBar').setAttribute('aria-label', daily ? `Today's target: ${fx(completed?.total ?? 0)} of ${fx(daily.total)} XSS done${dayMet(daily, completed) ? ', target met' : ''}${remaining ? `, ${lhp(remaining)} left` : ''}` : 'No target today');
   $('reasonSummary').textContent = m.focus.summary || '';
   $('reasonSummary').classList.toggle('hidden', !m.focus.summary);
   $('woReason').textContent = m.focus.summary || '';
@@ -1533,8 +1535,8 @@ function renderWorkout(m) {
   // focus is already on the status card for today's session; show it only when previewing something else
   $('woFocusLine').classList.toggle('hidden', !woFocus || (isWotd && woFocus === m.focus.name));
   $('woLow').textContent = xss ? `${fx(xss.low)} Low` : '—';
-  $('woHigh').textContent = xss ? `${fx(xss.high)} High` : '';
-  $('woPeak').textContent = xss ? `${fx(xss.peak)} Peak` : '';
+  $('woHigh').textContent = xss ? `${f1(xss.high)} High` : '';
+  $('woPeak').textContent = xss ? `${f1(xss.peak)} Peak` : '';
   renderChart(detail, effectiveSig(), wo);
 
   const btn = $('markBtn');
@@ -1603,10 +1605,10 @@ function bucketsHtml(target, done, sig) {
     ['peak', 'Peak', 'var(--peak)', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
   ];
   const W = 64, H = 78, top = 6, bot = 74, inset = 7; // bucket: wider at the rim, narrower at the base
-  let left = false; // a needed bucket isn't full yet
+  let left = false; // a needed bucket hasn't met its target yet
   const cells = kinds.map(([k, label, col, band]) => {
     const t = num(target[k]) || 0, d = Math.max(0, num(done?.[k]) || 0);
-    const on = t > 0.5, frac = on ? Math.min(1, d / t) : 0, full = on && d >= t - 0.5;
+    const on = t > XSS_NEEDED, frac = on ? Math.min(1, d / t) : 0, full = on && xssMet(d, t), n = k === 'low' ? fx : f1;
     if (on && !full) left = true;
     const y = bot - frac * (bot - top);
     const xAt = yy => inset * (yy - top) / (bot - top); // side slant at height yy
@@ -1614,16 +1616,16 @@ function bucketsHtml(target, done, sig) {
     const fill = frac > 0 ? `<path d="M${2 + xAt(y)} ${y} L${W - 2 - xAt(y)} ${y} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z" style="fill:${col}" opacity=".85"/>` : '';
     const tint = on ? `<path d="${shape}" style="fill:${col}" opacity=".12"/>` : '';
     return `<div class="bkt${on ? '' : ' off'}">
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${fx(d)} of ${fx(t)} XSS` : 'none needed'}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${n(d)} of ${n(t)} XSS${full ? ', target met' : ''}` : 'none needed'}">
         ${tint}${fill}<path d="${shape}" fill="none" style="stroke:${on ? col : 'var(--line2)'}" stroke-width="2.5" stroke-linejoin="round"/>
         <path d="M-2 ${top} L${W + 2} ${top}" style="stroke:${on ? col : 'var(--line2)'}" stroke-width="3.5" stroke-linecap="round"/>
         ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" style="stroke:${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       </svg>
       <b style="color:${on ? (k === 'high' ? 'var(--high-ink)' : col) : 'var(--muted)'}">${label}</b>
-      <span class="bv">${on ? (done ? `${fx(d)} / ${fx(t)}` : fx(t)) : '—'}<small> XSS</small></span>
+      <span class="bv">${on ? (done ? `${n(d)} / ${n(t)}` : n(t)) : '—'}<small> XSS</small></span>
       <span class="bb">${on ? esc(band) : 'not needed'}</span></div>`;
   }).join('');
-  return `<div class="buckets">${cells}</div><p class="bk-note">${left ? `No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}` : 'All buckets are full: today\'s target is done.'}</p>`;
+  return `<div class="buckets">${cells}</div><p class="bk-note">${left ? `No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}` : 'Today\'s targets are met.'}</p>`;
 }
 
 function renderChart(detail, sig, wo) {
@@ -1634,7 +1636,7 @@ function renderChart(detail, sig, wo) {
     const daily = state.model?.xss?.daily;
     const target = wo?.xss || (!state.selected ? daily : null);
     // after the day's ride Xert renames today's XMB entry to the day's target ("High Intensity Training"): still a free ride, keep its buckets
-    const doneToday = !state.selected && wo?.assigned && daily?.total > 0 && state.model.xss.remaining?.total === 0;
+    const doneToday = !state.selected && wo?.assigned && daily?.total > 0 && (state.model.xss.remaining?.total === 0 || dayMet(daily, state.model.xss.completed));
     if (target?.total > 0 && (!wo || isXmb(wo) || !wo.path || wo.noWorkout || doneToday)) {
       $('chartReadout').textContent = 'Fill the buckets'; $('chartLabel').textContent = 'Magic Buckets';
       box.innerHTML = bucketsHtml(target, state.selected ? null : state.model?.xss?.completed, sig);
@@ -1742,9 +1744,9 @@ function xssBarInner(x) {
 
 /* ---------- Calendar ---------- */
 const sumXss = items => items.reduce((a, c) => addXss(a, c.xss), null);
-const xcell = v => v == null ? '--' : fx(v);
-function xrow(label, x, cls = '') {
-  return `<div class="g"><span class="lbl ${cls}">${label}</span><span>${xcell(x?.low)}</span><span>${xcell(x?.high)}</span><span>${xcell(x?.peak)}</span><span style="color:var(--ink);font-weight:700">${xcell(x?.total)}</span></div>`;
+const xcell = (v, f = fx) => v == null ? '--' : f(v);
+function xrow(label, x, cls = '', ft = fx) {
+  return `<div class="g"><span class="lbl ${cls}">${label}</span><span>${xcell(x?.low)}</span><span>${xcell(x?.high, f1)}</span><span>${xcell(x?.peak, f1)}</span><span style="color:var(--ink);font-weight:700">${xcell(x?.total, ft)}</span></div>`;
 }
 
 function renderCalendar(m) {
@@ -1791,7 +1793,7 @@ function renderCalendar(m) {
       const act = d.completed.length ? sumXss(d.completed) : xssZero();
       table = head + (tgt?.total > 0 ? xrow('Target', tgt, 'c-mu') : '') + xrow('Actual', act, act.total >= (tgt?.total || 0) * 0.9 ? 'c-gr' : 'c-or');
     }
-    else if (off === 0) table = head + ((d.planned.length || target?.total) ? xrow('Forecast', d.planned.length ? sumXss(d.planned) : target) : '') + xrow('Done', m.xss.completed || sumXss(d.completed) || xssZero(), 'c-gr') + xrow('Remaining', m.xss.remaining, 'c-or');
+    else if (off === 0) table = head + ((d.planned.length || target?.total) ? xrow('Forecast', d.planned.length ? sumXss(d.planned) : target) : '') + xrow('Done', m.xss.completed || sumXss(d.completed) || xssZero(), 'c-gr') + xrow('Remaining', m.xss.remaining, 'c-or', leftTotal);
     else if (off > 0 && (d.planned.length || target?.total)) table = head + xrow('Forecast', d.planned.length ? sumXss(d.planned) : target);
 
     // A planned session only counts as missed when nothing at all was ridden that day
@@ -1800,7 +1802,7 @@ function renderCalendar(m) {
     const sessions = shown.map(it => {
       const idx = state.calItems.push(it) - 1;
       const kind = it.kind === 'completed' ? '<span class="kind k-done">Done</span>' : `<span class="kind k-plan">${off < 0 ? 'Missed' : 'Plan'}</span>`;
-      const meta = [it.durationSec ? fmtDur(it.durationSec) : null, it.xss ? `<span class="c-or">${fx(it.xss.total)} XSS</span>` : null, it.xss?.low != null ? `<span class="c-low">${fx(it.xss.low)}</span>/<span class="c-high">${fx(it.xss.high)}</span>/<span class="c-peak">${fx(it.xss.peak)}</span>` : null].filter(Boolean).join(' · ');
+      const meta = [it.durationSec ? fmtDur(it.durationSec) : null, it.xss ? `<span class="c-or">${fx(it.xss.total)} XSS</span>` : null, it.xss?.low != null ? `<span class="c-low">${fx(it.xss.low)}</span>/<span class="c-high">${f1(it.xss.high)}</span>/<span class="c-peak">${f1(it.xss.peak)}</span>` : null].filter(Boolean).join(' · ');
       const canLoad = it.kind === 'planned' && off >= 0;
       return `<div class="session${canLoad || it.kind === 'completed' ? ' tap' : ''}"><div style="min-width:0">
           <div class="n">${kind}${esc(it.name)}</div>

@@ -58,7 +58,7 @@ function buildSummary({ user, status, today, targets, calendar, history }) {
       level: status.level || null,
       tl: round1(tl), rl: round1(rl), form: round1(form),
     },
-    xss: { daily: x(daily), completed: x(completed), remaining: x(core.wholeLeft(remaining)) },
+    xss: { daily: x(daily), completed: x(completed), remaining: x(remaining) },
     workout,
     reason: typeof reason.summary === 'string' ? reason.summary.slice(0, 300) : null,
   };

@@ -1,7 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
-const CORE_BUILD = 53; // keep equal to BUILD in index.html and sw.js
+const CORE_BUILD = 54; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
@@ -53,17 +53,24 @@ function addXss(a, b) {
   return { total: (a.total || 0) + (b.total || 0), low: (a.low || 0) + (b.low || 0), high: (a.high || 0) + (b.high || 0), peak: (a.peak || 0) + (b.peak || 0) };
 }
 
-// XSS left today in whole points, with a total that is the sum of its Low / High / Peak parts as shown.
-// Rounding Xert's total on its own can give "2 left" next to 0 / 1 / 0.
-function wholeLeft(x) {
+// XSS left today, rounded as shown (Low whole, High and Peak to 0.1), with a total that is the sum of those parts
+function shownLeft(x) {
   if (!x || (x.low == null && x.high == null && x.peak == null)) return x;
-  const [low, high, peak] = [x.low, x.high, x.peak].map(v => Math.round(v || 0));
-  return { total: low + high + peak, low, high, peak };
+  const low = Math.round(x.low || 0), high = round(x.high || 0, 1), peak = round(x.peak || 0, 1);
+  return { total: round(low + high + peak, 1), low, high, peak };
 }
+
+// Is a day's Low, High or Peak target met? Xert ticks a target that is nearly reached (seen: 7.6 of 8.8 and 1.6 of 2.0)
+// but doesn't publish the rule. 80% of the numbers as shown is inferred from that.
+const XSS_NEEDED = 0.5; // a target up to this is treated as none
+const xssMet = (done, target) => round(done || 0, 1) >= round(target || 0, 1) * 0.8 - 1e-9;
+const dayMet = (target, done) => !!target && !!done && target.low != null && done.low != null && target.total > 0
+  && ['low', 'high', 'peak'].every(k => (target[k] || 0) <= XSS_NEEDED || xssMet(done[k], target[k]));
 
 const fx = v => v == null ? '—' : String(round(v));
 
-const lhp = x => x ? `${fx(x.low)}L / ${fx(x.high)}H / ${fx(x.peak)}P` : '—';
+const f1 = v => v == null ? '—' : round(v, 1) ? round(v, 1).toFixed(1) : '0'; // High and Peak XSS are small: one decimal, as Xert shows them
+const lhp = x => x ? `${fx(x.low)}L / ${f1(x.high)}H / ${f1(x.peak)}P` : '—';
 
 const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
 
@@ -309,4 +316,4 @@ function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, wholeLeft, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
+if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, shownLeft, xssMet, dayMet, f1, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
