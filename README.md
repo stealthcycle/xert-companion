@@ -63,6 +63,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 54:** High and Peak XSS show one decimal, as on Xert's Today page (7.6 / 8.8 instead of 8 / 9), so the numbers match the bucket fill. A bucket gets its tick from 80% of the target, a rule inferred from what Xert ticks (it isn't published), and a ✓ shows on Home when all of today's targets are met. Remaining keeps its decimals (1.6 = 1.2H + 0.4P).
 - **Build 53:** fix: today's Remaining adds up. Its total is now the sum of the Low / High / Peak shown next to it (1 XSS for 0L / 1H / 0P, where it said 2), on Home, in the calendar and in the widget data. "What's this?" explains why some can remain when Done is above the target.
 - **Build 52:** XMB rides go to intervals.icu (from the app and the daily job) with Xert's planned duration instead of one estimated from the XSS target.
 - **Build 51:** the Magic Buckets show the XSS you actually did (for example 132 / 83) instead of stopping at the target, and a long workout description starts folded to two lines with "Show more".
