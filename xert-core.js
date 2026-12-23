@@ -1,7 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
-const CORE_BUILD = 51; // keep equal to BUILD in index.html and sw.js
+const CORE_BUILD = 52; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
@@ -225,7 +225,9 @@ function icuShapedSteps(p, sig) {
   for (const h of hard) { fixedSec += h.rep * (h.on.sec + h.off.sec); fixedLoad += h.rep * (load(h.on.sec, h.on.w) + load(h.off.sec, h.off.w)); }
   const remLoad = Math.max(0, total - fixedLoad);
   let endSec, endW;
-  if (p.durationSec && p.durationSec > fixedSec + 300) {
+  if (p.durationSec) {
+    if (p.durationSec <= fixedSec + 300) return null; // the efforts don't fit Xert's planned length: send a steady ride of that length
+
     endSec = p.durationSec - fixedSec;
     endW = Math.round(Math.min(ltp, Math.max(tp * 0.5, tp * Math.sqrt(remLoad / (endSec / 3600 * 100)))));
   } else {
@@ -282,7 +284,9 @@ async function icuSync({ base = 'https://intervals.icu', athlete = '0', auth, ev
   return out;
 }
 function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
-  return items.map(({ date, p }) => {
+  return items.map(({ date, p: item }) => {
+    // the calendar gives no length; Xert's planned one comes with the workout lookup
+    const p = { ...item, durationSec: item.durationSec || num(workoutDetails?.[item.path]?.planned_duration) };
     const detail = p.path ? readWorkoutSegments(workoutDetails?.[p.path]) : null;
     const x = p.xss;
     const head = [p.notes, x ? `Xert target: ${fx(x.total)} XSS (Low ${fx(x.low)} / High ${fx(x.high)} / Peak ${fx(x.peak)})` : null, isXmb(p) && !/magic bucket/i.test(p.notes || '') ? 'Xert Magic Buckets: no fixed intervals, ride to the target.' : null].filter(Boolean).join('\n');

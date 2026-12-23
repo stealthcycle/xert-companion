@@ -63,6 +63,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 52:** XMB rides go to intervals.icu (from the app and the daily job) with Xert's planned duration instead of one estimated from the XSS target.
 - **Build 51:** the Magic Buckets show the XSS you actually did (for example 132 / 83) instead of stopping at the target, and a long workout description starts folded to two lines with "Show more".
 - **Build 50:** fix: an update can no longer mix files from two builds (the "fetchPlannedWorkout is not defined" sync error). The app downloads a new build whole, checks that its files belong together, and only then switches to it; until then it keeps running the current one. "New version ready" appears when there is one to load. Also: the Magic Buckets stay on Today after the ride. Xert then renames the XMB entry to the day's target (for example "High Intensity Training"), which the app took for a workout with missing intervals.
 - **Build 49:** fix: a planned workout opened from the calendar shows its intervals and duration. The app was asking Xert for the workout with the calendar entry's ID, which Xert doesn't recognise as a workout; it now looks up the workout behind the entry first. Sending to intervals.icu (in the app and the daily job) uses the same lookup, so planned workouts go with their real intervals instead of an estimated shape.

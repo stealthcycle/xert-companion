@@ -31,7 +31,7 @@ async function main() {
   console.log(`Planned workouts in the next ${DAYS} days (rest and recovery days under ${core.ICU_MIN_XSS} XSS skipped): ${items.length}`);
 
   const details = {};
-  for (const { p } of items) if (p.path && !core.isXmb(p) && !details[p.path]) details[p.path] = await core.fetchPlannedWorkout(api, p.path);
+  for (const { p } of items) if (p.path && !details[p.path]) details[p.path] = await core.fetchPlannedWorkout(api, p.path, { sets: !core.isXmb(p) });
   const events = core.buildIcuEvents(items, details, sig, TIME);
 
   // 3. Send (upsert by external_id) and remove this app's older entries that are no longer planned
