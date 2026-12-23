@@ -2024,7 +2024,7 @@ async function sendToIcu() {
   const btn = $('icuSend'); btn.disabled = true; btn.textContent = 'Preparing…';
   try {
     const items = icuPlanItems(m.calendar, days);
-    for (const { p } of items) if (p.path && !isXmb(p)) await ensureWorkoutDetail(p.path, p);
+    for (const { p } of items) if (p.path) await ensureWorkoutDetail(p.path, p);
     const events = buildIcuEvents(items, m.workoutDetails, effectiveSig(), time);
     if (state.mode === 'demo') { $('icuInfo').textContent = `Demo: would send ${events.length} workouts. Connect Xert to send your real plan.`; state.diag['intervals.icu (demo)'] = { label: 'intervals.icu (demo)', path: 'POST /api/v1/athlete/' + athlete + '/events/bulk?upsert=true', status: 'not sent', ms: 0, body: events }; renderDiag(); return; }
     btn.textContent = 'Sending…';
