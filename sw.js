@@ -4,7 +4,7 @@
 //
 // The page and xert-core.js must come from the same build. GitHub Pages can serve a new copy of one and an old copy
 // of the other for some minutes after a release, so a build is downloaded whole, checked, and only then used.
-const BUILD = 55; // keep equal to BUILD in index.html and CORE_BUILD in xert-core.js
+const BUILD = 56; // keep equal to BUILD in index.html and CORE_BUILD in xert-core.js
 const CACHE = `xert-companion-v${BUILD}`;
 const SHELL = ['./', './index.html', './xert-core.js', './callback/', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './icon-180.png'];
 const STAMPED = { './': 'BUILD', './index.html': 'BUILD', './xert-core.js': 'CORE_BUILD' };
