@@ -500,15 +500,6 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .sig-grid .lbl-full { display: none; } .sig-grid .lbl-ab { display: inline; }
   #rangeChips .lbl-full { display: none; } #rangeChips .lbl-ab { display: inline; }
   #rangeChips button { padding: .35rem .75rem; }
-}
-/* very narrow phones (320–360px): focus gets its own row, the status pill wraps under the title */
-@media (max-width: 360px) {
-  #formCard .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  #formCard .kpis .kpi.text { grid-column: 1 / -1; }
-  #formCard .row:has(> .status-title) { flex-wrap: wrap !important; }
-  .sig-grid .kpi .kl { font-size: .82rem; }
-  .sig-grid .kpi .kv, .sig-grid .kpi.big .kv { font-size: 1.1rem; }
-  .sig-grid .kpi.big .ks { font-size: .75rem; }
   /* calendar header stays on top while the day list scrolls, condensed for small screens */
   .cal-top { position: sticky; top: 0; z-index: 6; margin: -1rem -1rem 0; padding: .75rem 1rem .7rem; background: var(--card); border-radius: 20px 20px 0 0; border-bottom: 1px solid var(--line); box-shadow: 0 8px 14px -12px rgba(10,15,30,.35); }
   .cal-top .hrow p { display: none; }
@@ -526,6 +517,15 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   .cal-feed { margin-top: .75rem; }
   .rstats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .toast { top: auto; bottom: calc(5.6rem + var(--safe-b)); }
+}
+/* very narrow phones (320–360px): focus gets its own row, the status pill wraps under the title */
+@media (max-width: 360px) {
+  #formCard .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #formCard .kpis .kpi.text { grid-column: 1 / -1; }
+  #formCard .row:has(> .status-title) { flex-wrap: wrap !important; }
+  .sig-grid .kpi .kl { font-size: .82rem; }
+  .sig-grid .kpi .kv, .sig-grid .kpi.big .kv { font-size: 1.1rem; }
+  .sig-grid .kpi.big .ks { font-size: .75rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
@@ -847,7 +847,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 56 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 57 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -860,7 +860,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 56; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 57; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
