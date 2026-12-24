@@ -2,8 +2,9 @@ name: Send Xert plan to intervals.icu
 
 on:
   schedule:
-    # 18:00 UTC = 5:00 am in Melbourne in summer (4:00 am in winter)
-    - cron: '0 18 * * *'
+    # 14:17 UTC = 1:17 am in Melbourne in summer (12:17 am in winter). GitHub has been starting this job
+    # 3 to 6 hours late, so it is set early to be done before a morning ride.
+    - cron: '17 14 * * *'
   workflow_dispatch:
 
 permissions:

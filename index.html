@@ -785,7 +785,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <button id="disconnectBtn" class="btn btn-danger" onclick="disconnect()">Disconnect</button>
         </div>
         <p id="connInfo" class="sub" style="margin-top:.9rem"></p>
-        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when you send or open a ride's map, OpenStreetMap for the map images, and Open-Meteo for the weather if you set a location. Disconnect revokes the token and deletes the saved sync.</p>
+        <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when your plan is sent (by you or after a sync, if your key is saved) or you open a ride's map, OpenStreetMap for the map images, and Open-Meteo for the weather if you set a location. Disconnect revokes the token and deletes the saved sync.</p>
       </div>
 
       <div class="card" id="wxCard">
@@ -816,6 +816,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <div class="field"><label for="icuAthlete">Athlete ID</label><input id="icuAthlete" autocomplete="off" spellcheck="false" placeholder="Optional, e.g. i12345" /></div>
         <div class="field"><label for="icuTime">Usual start time</label><input id="icuTime" type="time" value="07:00" /><span class="hint">Used when Xert hasn't scheduled a time, so apps like Hexis can plan your fuelling.</span></div>
         <div class="field"><label for="icuDays">Days ahead</label><select id="icuDays"><option value="7">Next 7 days</option><option value="14" selected>Next 14 days</option><option value="21">Next 21 days</option></select></div>
+        <label class="adapt-opt"><input type="checkbox" id="icuAuto" checked onchange="setIcuAuto(this.checked)"> Send plan changes when the app syncs (once your key is saved)</label>
         <div class="btn-row">
           <button class="btn btn-primary" id="icuSend" onclick="sendToIcu()">Send planned workouts</button>
           <button class="btn btn-soft" onclick="forgetIcu()">Forget key</button>
@@ -847,7 +848,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 57 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 58 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -860,7 +861,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 57; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 58; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -991,7 +992,7 @@ function disconnect() {
     fetch(`${c.apiBase}/oauth/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token: t.refresh_token || t.access_token, client_id: c.clientId }) }).catch(() => {});
   }
-  LS.del('token'); LS.del('cache'); LS.del('avail'); LS.set('mode', 'demo');
+  LS.del('token'); LS.del('cache'); LS.del('avail'); LS.del('icuSent'); LS.del('icuWorkouts'); LS.set('mode', 'demo');
   state.diag = {}; state.syncError = null; loadDemo(); toast('Disconnected. Showing demo data.');
 }
 
@@ -1106,12 +1107,15 @@ function targetLabel(daily, reason = {}) {
   return 'High Intensity Training';
 }
 
+// `raw.day` is the day the data was synced. Opened on a later day (offline, or before the first sync of the day), Xert's answers
+// about "today" are about that earlier day: they are left out, and today comes from the synced plan instead.
 function buildModel(raw) {
-  const user = raw.user || {}, status = raw.status || {}, today = raw.today || {}, info = raw.info || {};
-  const targets = readTargets(raw.targets);
+  const stale = !!raw.day && raw.day !== isoLocal(0);
+  const user = raw.user || {}, status = raw.status || {}, today = (!stale && raw.today) || {}, info = raw.info ? (stale ? { ...raw.info, target_xss: null, wotd: null } : raw.info) : {};
+  const targets = stale ? null : readTargets(raw.targets);
   const reason = today.targets?.reason || {};
-  const daily = targets?.daily || normXss(today.targets?.daily) || normXss(info.target_xss);
-  const remaining = targets?.remaining || normXss(today.targets?.remaining);
+  let daily = targets?.daily || normXss(today.targets?.daily) || normXss(info.target_xss);
+  let remaining = targets?.remaining || normXss(today.targets?.remaining);
   let completed = targets?.completed;
   if (!completed && daily && remaining) completed = { total: Math.max(0, daily.total - remaining.total), low: null, high: null, peak: null };
 
@@ -1134,6 +1138,12 @@ function buildModel(raw) {
     for (const d of calendar) for (const c of d.completed) { const h = c.path && byPath.get(c.path); if (h) { c.breakthrough = h.bt; c.nearBreakthrough = !h.bt && (h.near || c.nearBreakthrough); c.medal ||= h.medal; } }
   }
 
+  if (stale) {
+    const d = calendar?.find(x => x.date === isoLocal(0));
+    daily = d ? d.target || (d.planned.length ? sumXss(d.planned) : null) : null;
+    if (daily) remaining = { ...daily };
+  }
+
   // No workout of the day: fall back to what Xert assigned on today's calendar (e.g. an XMB Endurance Ride)
   let todayWo = wotd;
   if (!todayWo) {
@@ -1141,7 +1151,12 @@ function buildModel(raw) {
     if (p) todayWo = { path: p.path, altPath: null, noWorkout: p.noWorkout, name: p.name, description: p.notes || '', type: null, durationSec: p.durationSec, xss: p.xss, difficulty: null, focus: null, kind: 'assigned', rating: null, assigned: true };
   }
 
+  // Rest day: Xert's target is 0 and nothing of substance is planned. A workout it still suggests is optional.
+  const plannedToday = calendar?.find(d => d.date === isoLocal(0))?.planned || [];
+  const restDay = !!daily && daily.total < 0.5 && !plannedToday.some(p => !isRestItem(p));
+
   return {
+    day: isoLocal(0), stale, restDay,
     status: {
       trainingLoad: normXss(status.training_load)?.total ?? num(user.total_training_load?.total ?? user.total_training_load),
       recoveryLoad: normXss(status.recovery_load)?.total ?? null,
@@ -1184,8 +1199,9 @@ async function syncLive() {
   if (!LS.get('token')) { login(); return; }
   state.syncing = true; setBusy(true);
   state.diag = {};
+  let planComplete = false;
   const today = isoLocal(0), from = isoLocal(-CAL_PAST), mid = isoLocal(6), mid2 = isoLocal(7), to = isoLocal(CAL_FUTURE);
-  const raw = {};
+  const raw = { day: today };
   try {
     // Xert's calendar endpoint takes up to 31 days per call, so the 36-day window is two calls.
     const [user, status, td, targets, calA, calB, history] = await Promise.all([
@@ -1218,10 +1234,10 @@ async function syncLive() {
     }
     state.raw = raw; state.mode = 'live'; LS.set('mode', 'live');
     LS.set('cache', { at: Date.now(), raw });
-    state.model = buildModel(raw);
-    state.selected = null;
+    keepSelection(buildModel(raw));
     const failed = Object.values(state.diag).filter(d => d.error).length;
     state.syncError = failed ? { partial: true, msg: `${failed} call${failed > 1 ? 's' : ''} failed` } : null;
+    planComplete = !!(calA && calB);
     toast(failed ? `Synced. ${failed} call${failed > 1 ? 's' : ''} failed, see Sync tab.` : 'Synced with Xert.', failed > 0);
   } catch (e) {
     toast(`Sync failed: ${e.message}`, true);
@@ -1230,7 +1246,31 @@ async function syncLive() {
     if (expired) LS.del('token');
   } finally {
     state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability();
+    if (planComplete) autoSendToIcu();
   }
+}
+
+// Switch to a newly synced model without closing the workout being previewed, as long as it is still planned or suggested
+function keepSelection(next) {
+  const sel = state.selected, old = state.model;
+  state.model = next;
+  if (!sel) return;
+  let ok = false;
+  if (sel.source === 'calendar') {
+    const { date, path, name } = sel.ref;
+    ok = !!date && date >= isoLocal(0) && !!next.calendar?.some(d => d.date === date && d.planned.some(p => (p.path || null) === (path || null) && p.name === name));
+  } else ok = next.suggestions.some(x => x.path === sel.path && x.name === sel.ref?.name);
+  if (!ok) { state.selected = null; return; }
+  const detail = sel.path && old?.workoutDetails[sel.path];
+  if (detail) next.workoutDetails[sel.path] ??= detail;
+}
+
+// The app can stay open past midnight: rebuild so "today" is the right day even before (or without) a sync
+function checkNewDay() {
+  if (!state.model || state.model.day === isoLocal(0) || state.syncing) return;
+  if (state.mode === 'demo') { state.selected = null; loadDemo(); return; }
+  keepSelection(buildModel(state.raw));
+  render();
 }
 
 // Planned calendar activity -> its workout (see fetchPlannedWorkout in xert-core.js)
@@ -1491,7 +1531,7 @@ function renderChrome() {
   }
   $('statusText').removeAttribute('role');
   if (state.mode === 'live') {
-    $('statusText').innerHTML = `<span class="live">● Live</span> · <b>${esc(who || 'Connected')}</b>${at ? ` · synced ${new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`;
+    $('statusText').innerHTML = `<span class="live">● Live</span> · <b>${esc(who || 'Connected')}</b>${at ? ` · synced ${new Date(at).toLocaleString([], { ...(state.model?.stale ? { weekday: 'short' } : {}), hour: 'numeric', minute: '2-digit' })}` : ''}`;
     $('statusAction').textContent = state.syncing ? '' : 'Sync';
     $('statusAction').onclick = syncNow;
   } else {
@@ -1522,14 +1562,12 @@ function renderHome(m) {
   $('doneVal').innerHTML = completed ? `${fx(completed.total)}<small>XSS</small>` : '—';
   $('doneSub').textContent = completed ? lhp(completed).replaceAll(' / ', '\u200a/\u200a') : '';
   const pct = daily?.total > 0 && completed ? Math.min(100, Math.round(completed.total / daily.total * 100)) : 0;
-  $('progLabel').textContent = daily ? `${dayMet(daily, completed) ? '✓ ' : ''}${fx(completed?.total ?? 0)} / ${fx(daily.total)} XSS` : '—';
+  $('progLabel').textContent = m.restDay ? (completed?.total > 0 ? `Rest day · ${fx(completed.total)} XSS done` : 'Rest day') : daily ? `${dayMet(daily, completed) ? '✓ ' : ''}${fx(completed?.total ?? 0)} / ${fx(daily.total)} XSS` : '—';
   $('progLabel2').textContent = $('progLabel').textContent;
   $('dayBar').innerHTML = dayBarInner(daily, completed, remaining);
-  $('dayBar').setAttribute('aria-label', daily ? `Today's target: ${fx(completed?.total ?? 0)} of ${fx(daily.total)} XSS done${dayMet(daily, completed) ? ', target met' : ''}${remaining ? `, ${lhp(remaining)} left` : ''}` : 'No target today');
-  $('reasonSummary').textContent = m.focus.summary || '';
-  $('reasonSummary').classList.toggle('hidden', !m.focus.summary);
-  $('woReason').textContent = m.focus.summary || '';
-  $('woReason').classList.toggle('hidden', !m.focus.summary);
+  $('dayBar').setAttribute('aria-label', m.restDay ? `Rest day, no XSS target${completed?.total > 0 ? `. ${fx(completed.total)} XSS done` : ''}` : daily ? `Today's target: ${fx(completed?.total ?? 0)} of ${fx(daily.total)} XSS done${dayMet(daily, completed) ? ', target met' : ''}${remaining ? `, ${lhp(remaining)} left` : ''}` : 'No target today');
+  $('reasonSummary').textContent = $('woReason').textContent = dayReason(m);
+  $('reasonSummary').classList.toggle('hidden', !dayReason(m));
 
   const g = effectiveSig();
   $('valTP').textContent = fx(g.tp);
@@ -1544,16 +1582,20 @@ function renderHome(m) {
   renderWorkout(m);
 }
 
+// Xert's reason for today's target. On a rest day it still talks about "a training day ... 0 XSS", so it is left out.
+const dayReason = m => m.restDay ? '' : m.focus.summary || '';
+
 function activeWorkout(m) { return state.selected?.ref || m.wotd; }
 
 function renderWorkout(m) {
   const wo = activeWorkout(m);
   const isWotd = !state.selected;
-  $('woTag').textContent = isWotd ? (wo?.assigned ? 'Today · Assigned in Xert' : wo ? 'Today · Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Today · Other option');
+  $('woTag').textContent = isWotd ? (m.restDay ? 'Today' : wo?.assigned ? 'Today · Assigned in Xert' : wo ? 'Today · Recommended session' : "Today's target") : (state.selected.source === 'calendar' ? `From calendar${state.selected.ref?.date ? ' · ' + dateFromIso(state.selected.ref.date).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }) : ''}` : 'Today · Other option');
   $('backToWotd').classList.toggle('hidden', isWotd);
   // the reason is about today's target: hide it while previewing a workout from another day
   const otherDay = !isWotd && state.selected.source === 'calendar' && state.selected.ref?.date && localDay(state.selected.ref.date) !== isoLocal(0);
-  $('woReason').classList.toggle('hidden', !m.focus.summary || !!otherDay);
+  $('woReason').classList.toggle('hidden', !dayReason(m) || !!otherDay);
+  const rest = isWotd && m.restDay;
   const rawDetail = wo?.path ? m.workoutDetails[wo.path] || m.workoutDetails[wo.altPath] : null;
   const detail = readWorkoutSegments(rawDetail);
   if (!wo) {
@@ -1566,6 +1608,10 @@ function renderWorkout(m) {
       $('woDesc').textContent = state.mode === 'live' ? 'Xert has no training target for you today. Rest, or pick a session below if you want to ride.' : '';
     }
     $('woBadge').innerHTML = '';
+  } else if (rest) {
+    $('woTitle').textContent = 'Rest day';
+    $('woDesc').textContent = m.xss.completed?.total > 0 ? `No XSS target today, and you've already ridden ${fx(m.xss.completed.total)} XSS.` : `No XSS target today. If you feel like riding, ${wo.name} is an option.`;
+    $('woBadge').textContent = '';
   } else {
     $('woTitle').textContent = wo.name;
     $('woDesc').textContent = wo.description || detail?.description || (isXmb(wo) ? 'Xert Magic Buckets: reach your XSS target without following a pre-defined workout. Use it in Xert EBC, on a Karoo or with the Garmin Connect IQ field.' : '');
@@ -1584,6 +1630,7 @@ function renderWorkout(m) {
   $('woPeak').textContent = xss ? `${f1(xss.peak)} Peak` : '';
   renderWoWeather();
   renderChart(detail, effectiveSig(), wo);
+  if (rest && wo) $('chartLabel').textContent = `Optional: ${wo.name}`;
 
   const btn = $('markBtn');
   if (state.mode === 'demo' && isWotd && wo) {
@@ -1643,12 +1690,13 @@ function zoneFor(w, sig) {
   return 'peak';
 }
 
-// Free ride / Xert Magic Buckets: one bucket per strain type, filled by what is done so far today
+// Free ride / Xert Magic Buckets: one bucket per strain type, filled by what is done so far today.
+// Low is everything below TP; High is above TP; Peak comes from short efforts near PP (Xert gives no exact limit between the two).
 function bucketsHtml(target, done, sig) {
   const kinds = [
-    ['low', 'Low', 'var(--low)', sig?.ltp ? `under ${fx(sig.ltp)} W` : 'easy aerobic'],
-    ['high', 'High', 'var(--high)', sig?.ltp && sig?.tp ? `${fx(sig.ltp)}–${fx(sig.tp)} W` : 'threshold'],
-    ['peak', 'Peak', 'var(--peak)', sig?.tp ? `over ${fx(sig.tp)} W` : 'hard efforts'],
+    ['low', 'Low', 'var(--low)', sig?.tp ? `under ${fx(sig.tp)} W` : 'below threshold'],
+    ['high', 'High', 'var(--high)', sig?.tp ? `over ${fx(sig.tp)} W` : 'above threshold'],
+    ['peak', 'Peak', 'var(--peak)', 'short sprints'],
   ];
   const W = 64, H = 78, top = 6, bot = 74, inset = 7; // bucket: wider at the rim, narrower at the base
   let left = false; // a needed bucket hasn't met its target yet
@@ -1924,7 +1972,7 @@ function renderCalendar(m) {
   const doneSum = sumXss(last7.flatMap(d => d.completed));
   const planSum = sumXss(next7.flatMap(d => d.planned));
   const rides7 = last7.reduce((a, d) => a + d.completed.length, 0);
-  const bts = list.filter(d => d.completed.some(c => c.breakthrough)).length;
+  const bts = last7.filter(d => d.completed.some(c => c.breakthrough)).length;
   $('calSummary').innerHTML = `
     <div class="kpi text" data-k="navy"><span class="kl">Focus</span><span class="kv">${esc([m.focus.name, m.focus.phase].filter(Boolean).join(' · ') || '—')}</span></div>
     <div class="kpi" data-k="green"><span class="kl">Last 7 days</span><span class="kv">${fx(doneSum?.total ?? 0)}<small>XSS</small></span><span class="ks">${rides7} ride${rides7 === 1 ? '' : 's'}${bts ? ` · ${bts} breakthrough${bts > 1 ? 's' : ''}` : ''}</span></div>
@@ -1968,7 +2016,7 @@ function renderCalendar(m) {
     return `<div class="day ${cls}${away ? ' off' : ''}" data-date="${d.date}" ${off === 0 ? 'id="calToday"' : ''}>
       <div class="day-h">
         <span><span class="date">${esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span><span class="wd">${esc(dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span>${badge}${bt}</span>
-        <span class="tgt">Target: <b>${target ? fx(target.total) + ' XSS' : '--'}</b></span>
+        <span class="tgt">Target: <b>${off === 0 && m.restDay ? 'Rest day' : target ? fx(target.total) + ' XSS' : '--'}</b></span>
       </div>
       ${off >= 0 ? weatherHtml(d.date) : ''}
       ${table ? `<div class="xtable">${table}</div>` : ''}
@@ -2256,7 +2304,7 @@ async function setAvailable(date, on, { undo = null } = {}) {
 
 /* ---------- intervals.icu export (POST /api/v1/athlete/{id}/events/bulk?upsert=true, Basic API_KEY:key) ---------- */
 function icuCfg() { return LS.get('icu', {}); }
-function fillIcu() { const c = icuCfg(); $('icuKey').value = c.key || ''; $('icuAthlete').value = c.athlete || ''; $('icuTime').value = c.time || '07:00'; if (c.days) $('icuDays').value = String(c.days); }
+function fillIcu() { const c = icuCfg(); $('icuKey').value = c.key || ''; $('icuAthlete').value = c.athlete || ''; $('icuTime').value = c.time || '07:00'; if (c.days) $('icuDays').value = String(c.days); $('icuAuto').checked = c.auto !== false; showIcuSent(); }
 // The daily GitHub job needs its own Xert grant (refresh tokens rotate, so it can't share the app's)
 function getActionToken() { sessionStorage.setItem('xc_for_action', '1'); login('profile training:read workouts:read calendar:read'); }
 function showActionToken() {
@@ -2269,35 +2317,87 @@ function showActionToken() {
     <div class="copyrow" style="margin-top:.7rem"><input id="actCid" readonly value="${esc(cfg().clientId)}" /><button class="btn btn-soft" onclick="copyText($('actCid').value, 'Client ID copied.')">Copy</button></div>`;
 }
 
-function forgetIcu() { LS.del('icu'); fillIcu(); toast('intervals.icu key removed from this device.'); }
+function forgetIcu() { LS.del('icu'); LS.del('icuSent'); LS.del('icuWorkouts'); fillIcu(); toast('intervals.icu key removed from this device.'); }
 
+
+// Send events and record the call for the diagnostics panel. Errors come back worded for the reader.
+async function pushToIcu({ key, athlete }, events, calendar, days) {
+  const rec = { label: 'intervals.icu', path: `POST https://intervals.icu/api/v1/athlete/${athlete}/events/bulk?upsert=true`, status: null, ms: 0, body: null }; state.diag['intervals.icu'] = rec;
+  try {
+    const r = await icuSync({ athlete, auth: 'Basic ' + btoa('API_KEY:' + key), events, from: icuCleanFrom(calendar), to: isoLocal(days) });
+    rec.status = 200; rec.body = { sent: r.sent, removed: r.deleted, cleanupList: r.listStatus };
+    return r;
+  } catch (e) {
+    rec.error = e.message;
+    if (e.status === 401 || e.status === 403) throw new Error('intervals.icu refused the API key or athlete ID.');
+    if (e.status) throw e;
+    throw new Error("Couldn't reach intervals.icu from this app (the browser blocked it). Check the key, or try again later.");
+  }
+}
+const icuSentText = (r, at) => `Sent ${r.sent} planned workout${r.sent === 1 ? '' : 's'}${r.deleted ? ` and removed ${r.deleted} old or rest-day entr${r.deleted === 1 ? 'y' : 'ies'}` : ''} ${at}. Rest and recovery days (under ${ICU_MIN_XSS} XSS) are skipped.`;
 
 async function sendToIcu() {
   const key = $('icuKey').value.trim(), athlete = $('icuAthlete').value.trim() || '0', days = +$('icuDays').value || 14;
   if (!key) { toast('Paste your intervals.icu API key first.', true); return; }
+  if (state.icuBusy) { toast('Already sending your plan. Try again in a moment.'); return; }
   const time = /^\d{1,2}:\d{2}$/.test($('icuTime').value) ? $('icuTime').value : '07:00';
-  LS.set('icu', { key, athlete: athlete === '0' ? '' : athlete, days, time });
+  LS.set('icu', { ...icuCfg(), key, athlete: athlete === '0' ? '' : athlete, days, time });
   const m = state.model; if (!m?.calendar?.length) { toast('No calendar loaded yet. Sync first.', true); return; }
-  const btn = $('icuSend'); btn.disabled = true; btn.textContent = 'Preparing…';
+  const btn = $('icuSend'); btn.disabled = true; btn.textContent = 'Preparing…'; state.icuBusy = true;
   try {
     const items = icuPlanItems(m.calendar, days);
     for (const { p } of items) if (p.path) await ensureWorkoutDetail(p.path, p);
-    const events = buildIcuEvents(items, m.workoutDetails, effectiveSig(), time);
+    const events = buildIcuEvents(items, m.workoutDetails, m.signature, time);
     if (state.mode === 'demo') { $('icuInfo').textContent = `Demo: would send ${events.length} workouts. Connect Xert to send your real plan.`; state.diag['intervals.icu (demo)'] = { label: 'intervals.icu (demo)', path: 'POST /api/v1/athlete/' + athlete + '/events/bulk?upsert=true', status: 'not sent', ms: 0, body: events }; renderDiag(); return; }
     btn.textContent = 'Sending…';
-    const rec = { label: 'intervals.icu', path: `POST https://intervals.icu/api/v1/athlete/${athlete}/events/bulk?upsert=true`, status: null, ms: 0, body: null }; state.diag['intervals.icu'] = rec;
-    let r;
-    try { r = await icuSync({ athlete, auth: 'Basic ' + btoa('API_KEY:' + key), events, from: icuCleanFrom(m.calendar), to: isoLocal(days) }); rec.status = 200; rec.body = { sent: r.sent, removed: r.deleted, cleanupList: r.listStatus }; }
-    catch (e) {
-      rec.error = e.message;
-      if (e.status === 401 || e.status === 403) throw new Error('intervals.icu refused the API key or athlete ID.');
-      if (e.status) throw e;
-      throw new Error("Couldn't reach intervals.icu from this app (the browser blocked it). Check the key, or try again later.");
-    }
-    $('icuInfo').textContent = `Sent ${r.sent} planned workout${r.sent === 1 ? '' : 's'}${r.deleted ? ` and removed ${r.deleted} old or rest-day entr${r.deleted === 1 ? 'y' : 'ies'}` : ''} at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}. Rest and recovery days (under ${ICU_MIN_XSS} XSS) are skipped.`;
+    const r = await pushToIcu({ key, athlete }, events, m.calendar, days);
+    $('icuInfo').textContent = icuSentText(r, `at ${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`);
     toast(`Sent ${r.sent} workouts to intervals.icu.`);
   } catch (e) { $('icuInfo').textContent = e.message; toast(e.message, true); }
-  finally { btn.disabled = false; btn.textContent = 'Send planned workouts'; renderDiag(); }
+  finally { state.icuBusy = false; btn.disabled = false; btn.textContent = 'Send planned workouts'; renderDiag(); }
+}
+
+/* After a sync, send the plan by itself when it differs from what this device last sent (key saved, and not switched off).
+   Workout lookups are kept on the device as { sig, items }, so a change costs calls only for the workouts that changed.
+   Any failed lookup stops the send: a half-read plan must not replace good entries. The next sync tries again. */
+async function autoSendToIcu() {
+  const c = icuCfg(), m = state.model;
+  if (!c.key || c.auto === false || state.icuBusy || state.mode !== 'live' || m.stale || !m.calendar?.length || !navigator.onLine) return;
+  const days = c.days || 14, time = c.time || '07:00', athlete = c.athlete || '0';
+  const items = icuPlanItems(m.calendar, days);
+  const sig = ['tp', 'hie', 'pp', 'ltp'].map(k => round(m.signature[k], k === 'hie' ? 1 : 0)).join('/');
+  const idOf = ({ date, p }) => [date, p.path, p.name, p.startTime, p.durationSec, p.notes, ...['total', 'low', 'high', 'peak'].map(k => p.xss?.[k])].join('|');
+  const plan = await sha256b64url(JSON.stringify([athlete, days, time, sig, icuCleanFrom(m.calendar), items.map(idOf)]));
+  if (LS.get('icuSent')?.plan === plan) return;
+  state.icuBusy = true;
+  const same = () => { const n = icuCfg(); return n.key === c.key && n.auto !== false && (n.athlete || '0') === athlete && state.mode === 'live' && !!LS.get('token'); };
+  try {
+    const had = LS.get('icuWorkouts'), kept = had?.sig === sig ? had.items : {}, now = {}, details = {};
+    for (const it of items) {
+      const { p } = it, id = idOf(it); if (!p.path) continue;
+      if (!(id in kept)) {
+        const get = url => api(`plan for intervals.icu (${p.name})`, url).catch(e => { if (e.status === 404) return null; throw e; });
+        kept[id] = await fetchPlannedWorkout(get, p.path, { sets: !isXmb(p) });
+        LS.set('icuWorkouts', { sig, items: kept });
+      }
+      now[id] = details[p.path] = kept[id];
+    }
+    LS.set('icuWorkouts', { sig, items: now });
+    if (!same()) return; // key removed, switched off or disconnected meanwhile
+    const r = await pushToIcu({ key: c.key, athlete }, buildIcuEvents(items, details, m.signature, time), m.calendar, days);
+    if (same()) LS.set('icuSent', { plan, at: Date.now(), sent: r.sent, deleted: r.deleted });
+  } catch (e) {
+    LS.set('icuSent', { ...LS.get('icuSent', {}), plan: null, error: e.message });
+  } finally { state.icuBusy = false; showIcuSent(); renderDiag(); }
+}
+function showIcuSent() {
+  const s = LS.get('icuSent'); if (!s || !icuCfg().key) return;
+  const at = s.at ? `automatically on ${new Date(s.at).toLocaleString([], { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}` : '';
+  $('icuInfo').textContent = (s.error ? `The last automatic send didn't work: ${s.error} The app tries again at the next sync. ` : '') + (at ? icuSentText(s, at) : '');
+}
+function setIcuAuto(on) {
+  LS.set('icu', { ...icuCfg(), auto: on });
+  toast(on ? 'Plan changes go to intervals.icu when the app syncs.' : 'Automatic sending from this device is off.');
 }
 
 /* ---------- Settings & diagnostics ---------- */
@@ -3032,6 +3132,7 @@ function registerSW(onUpdate = showUpdateBar) {
   if (state.actionToken) setTimeout(() => { switchTab('settings'); showActionToken(); }, 300);
   if (token) {
     if (cache?.raw && LS.get('mode') !== 'demo') {
+      cache.raw.day ||= localDay(new Date(cache.at).toISOString()); // synced before build 58
       state.mode = 'live'; state.raw = cache.raw; state.model = buildModel(cache.raw);
       state.diag = { cached: { label: 'cached', path: '(last sync, stored on this device)', status: 'cache', ms: 0, body: cache.raw } };
       render();
@@ -3045,8 +3146,9 @@ function registerSW(onUpdate = showUpdateBar) {
     loadDemo();
   }
   loadWeather();
+  setInterval(checkNewDay, 60_000);
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') loadWeather();
+    if (document.visibilityState === 'visible') { checkNewDay(); loadWeather(); }
     const c = LS.get('cache');
     if (document.visibilityState === 'visible' && LS.get('token') && LS.get('mode') !== 'demo' && (!c || Date.now() - c.at > 10 * 60_000)) syncLive();
   });
