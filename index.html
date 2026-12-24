@@ -289,6 +289,11 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .b-today { background: var(--brand); color: #fff; }
 .b-past { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line2); }
 .b-future { background: color-mix(in srgb, var(--cyan) 14%, var(--card)); color: var(--cyan); }
+/* the day's availability in Xert: badge, and the row at the foot of the card */
+.b-off { background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--warn); }
+.day-f { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .82rem; color: var(--muted); }
+.day-f button { margin-left: auto; flex: none; color: var(--brand); font-weight: 600; background: none; border: 0; padding: .35rem 0; cursor: pointer; }
+.day.future.off { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); box-shadow: inset 4px 0 0 color-mix(in srgb, var(--warn) 60%, transparent); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
 :root { --gold: #C99A06; --gold-ink: #8A6A00; --silver: #9AA3B2; --silver-ink: #566173; --bronze: #B86B32; --bronze-ink: #8E4C1C; }
 .dark { --gold-ink: #F2C230; --silver-ink: #C9D1DE; --bronze-ink: #E0965E; }
@@ -842,7 +847,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 55 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 56 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -855,7 +860,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 55; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 56; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -933,14 +938,16 @@ async function handleRedirect() {
   if (!p.has('code') && !p.has('error')) return false;
   const saved = JSON.parse(sessionStorage.getItem('xc_pkce') || 'null');
   sessionStorage.removeItem('xc_pkce');
+  const granting = sessionStorage.getItem('xc_grant'); sessionStorage.removeItem('xc_grant'); // the write scope this sign-in was for
   history.replaceState(null, '', appBasePath());
   if (p.has('error')) {
     const err = p.get('error') || '', desc = p.get('error_description') || '';
-    if (/scope/i.test(err + ' ' + desc) && String(cfg().scopes).includes(ADAPT_SCOPE)) {
-      // The app's "What it may do" preset in Xert doesn't include plan:write: drop it so normal sign-in keeps working
-      const st = LS.get('cfg', {});
-      LS.set('cfg', { ...st, scopes: String(cfg().scopes).split(/\s+/).filter(x => x && x !== ADAPT_SCOPE).join(' ') });
-      sessionStorage.setItem('xc_adapt_denied', '1');
+    const have = String(cfg().scopes).split(/\s+/).filter(Boolean);
+    const drop = (granting ? [granting] : [ADAPT_SCOPE, AVAIL_SCOPE]).filter(x => have.includes(x));
+    if (/scope/i.test(err + ' ' + desc) && drop.length) {
+      // The app's "What it may do" preset in Xert doesn't include it: drop it so normal sign-in keeps working
+      LS.set('cfg', { ...LS.get('cfg', {}), scopes: have.filter(x => !drop.includes(x)).join(' ') });
+      sessionStorage.setItem('xc_scope_denied', drop[0]);
       return true;
     }
     toast(`Xert sign-in failed: ${desc || err}`, true); return true;
@@ -984,7 +991,7 @@ function disconnect() {
     fetch(`${c.apiBase}/oauth/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token: t.refresh_token || t.access_token, client_id: c.clientId }) }).catch(() => {});
   }
-  LS.del('token'); LS.del('cache'); LS.set('mode', 'demo');
+  LS.del('token'); LS.del('cache'); LS.del('avail'); LS.set('mode', 'demo');
   state.diag = {}; state.syncError = null; loadDemo(); toast('Disconnected. Showing demo data.');
 }
 
@@ -1222,7 +1229,7 @@ async function syncLive() {
     state.syncError = { msg: expired ? 'Your Xert sign-in has expired' : /Rate limited/.test(e.message) ? e.message : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert" : e.message, expired };
     if (expired) LS.del('token');
   } finally {
-    state.syncing = false; setBusy(false); render(); loadWeather();
+    state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability();
   }
 }
 
@@ -1926,7 +1933,8 @@ function renderCalendar(m) {
   const dayHtml = d => {
     const off = dayDiff(d.date), dt = dateFromIso(d.date);
     const cls = off < 0 ? 'past' : off === 0 ? 'today' : 'future';
-    const badge = off === 0 ? '<span class="badge b-today">Today</span>' : off < 0 ? '<span class="badge b-past">Past</span>' : '<span class="badge b-future">Planned</span>';
+    const away = off >= 0 && isUnavailable(d.date), offBadge = '<span class="badge b-off">Unavailable</span>';
+    const badge = off === 0 ? `<span class="badge b-today">Today</span>${away ? offBadge : ''}` : away ? offBadge : off < 0 ? '<span class="badge b-past">Past</span>' : '<span class="badge b-future">Planned</span>';
     const bt = d.completed.some(c => c.breakthrough) ? btBadge(d.completed.filter(c => c.breakthrough).map(c => c.medal).sort((a, b) => (MEDAL_RANK[b] || 0) - (MEDAL_RANK[a] || 0))[0]) : d.completed.some(c => c.nearBreakthrough) ? '<span class="badge b-near">Near breakthrough</span>' : '';
     const target = off === 0 ? (m.xss.daily || d.target) : d.target;
 
@@ -1957,7 +1965,7 @@ function renderCalendar(m) {
     }).join('');
     const empty = !shown.length ? `<div class="nothing">${off < 0 ? 'Rest day, no activity recorded' : off === 0 ? 'Nothing planned today' : (target?.total ? 'Open day, XSS target only' : 'Rest day')}</div>` : '';
 
-    return `<div class="day ${cls}" data-date="${d.date}" ${off === 0 ? 'id="calToday"' : ''}>
+    return `<div class="day ${cls}${away ? ' off' : ''}" data-date="${d.date}" ${off === 0 ? 'id="calToday"' : ''}>
       <div class="day-h">
         <span><span class="date">${esc(dt.toLocaleDateString(undefined, { weekday: 'short' }))}</span><span class="wd">${esc(dt.toLocaleDateString(undefined, { day: 'numeric', month: 'short' }))}</span>${badge}${bt}</span>
         <span class="tgt">Target: <b>${target ? fx(target.total) + ' XSS' : '--'}</b></span>
@@ -1965,6 +1973,7 @@ function renderCalendar(m) {
       ${off >= 0 ? weatherHtml(d.date) : ''}
       ${table ? `<div class="xtable">${table}</div>` : ''}
       ${sessions}${empty}
+      ${off >= 0 ? `<div class="day-f">${away && d.planned.length ? '<span>Still in your plan until you adapt</span>' : ''}<button class="avail-btn" data-iso="${d.date}" data-on="${away ? 1 : 0}">${away ? 'Make available' : 'Mark unavailable'}</button></div>` : ''}
     </div>`;
   };
   const pastDays = list.filter(d => dayDiff(d.date) < 0), restDays = list.filter(d => dayDiff(d.date) >= 0);
@@ -1991,6 +2000,7 @@ function renderCalendar(m) {
       row?.querySelector('button.load, button.detail-btn')?.click();
     };
   });
+  feed.querySelectorAll('button.avail-btn').forEach(b => b.onclick = () => setAvailable(b.dataset.iso, b.dataset.on === '1'));
   feed.querySelectorAll('button.load').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ci];
     const day = b.dataset.iso || null;
@@ -2023,12 +2033,12 @@ function renderSignaturePage(m) {
 
 /* ---------- Adapt forecast (POST /oauth/v2/plan/adapt[/preview], scope plan:write) ---------- */
 const ADAPT_SCOPE = 'plan:write';
-async function apiPost(label, path, form = {}) {
+async function apiPost(label, path, form = {}, { idempotencyKey = true } = {}) {
   const rec = { label, path: 'POST ' + path, status: null, ms: 0, body: null }, started = performance.now();
   state.diag[label] = rec;
   const key = form.preview_id ? 'adapt-' + form.preview_id : 'adapt-' + randomStr(16);
   try {
-    let withKey = true;
+    let withKey = idempotencyKey;
     for (let attempt = 0; attempt < 3; attempt++) {
       const headers = { Authorization: `Bearer ${await accessToken()}`, Accept: 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' };
       if (withKey) headers['Idempotency-Key'] = key;
@@ -2048,19 +2058,27 @@ async function apiPost(label, path, form = {}) {
     }
   } catch (e) { rec.error = e.message; throw e; } finally { rec.ms = Math.round(performance.now() - started); }
 }
-function hasAdaptScope() { const sc = LS.get('token')?.scope; return sc == null ? null : String(sc).split(/[\s,]+/).includes(ADAPT_SCOPE); }
-function grantAdapt() { // add plan:write to the saved scopes and sign in again
+function hasScope(scope) { const sc = LS.get('token')?.scope; return sc == null ? null : String(sc).split(/[\s,]+/).includes(scope); } // null: unknown
+function grantScope(scope, after) { // add a write scope to the saved scopes, sign in again, then carry on with `after`
   const st = LS.get('cfg', {}), c = cfg();
-  const sc = new Set(String(c.scopes).split(/\s+/).filter(Boolean)); sc.add(ADAPT_SCOPE);
+  const sc = new Set(String(c.scopes).split(/\s+/).filter(Boolean)); sc.add(scope);
   LS.set('cfg', { ...st, scopes: [...sc].join(' ') });
-  sessionStorage.setItem('xc_after_login', 'adapt');
+  sessionStorage.setItem('xc_grant', scope);
+  sessionStorage.setItem('xc_after_login', after);
   login();
 }
-function adaptShell(inner) {
-  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; sheetOpened();
-  $('sheet').setAttribute('aria-label', 'Adapt forecast');
-  $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">Xert Forecast AI</span><h3 class="wo-title" style="margin-top:6px">Adapt forecast</h3></div><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>${inner}`;
+function takeDenied(scope) { // did Xert just refuse this scope? (asked once)
+  if (sessionStorage.getItem('xc_scope_denied') !== scope) return false;
+  sessionStorage.removeItem('xc_scope_denied'); return true;
 }
+const hasAdaptScope = () => hasScope(ADAPT_SCOPE);
+function grantAdapt() { grantScope(ADAPT_SCOPE, 'adapt'); }
+function actionShell(tag, title, inner) {
+  $('sheet').classList.remove('hidden'); document.body.style.overflow = 'hidden'; sheetOpened();
+  $('sheet').setAttribute('aria-label', title);
+  $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">${esc(tag)}</span><h3 class="wo-title" style="margin-top:6px">${esc(title)}</h3></div><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>${inner}`;
+}
+function adaptShell(inner) { actionShell('Xert Forecast AI', 'Adapt forecast', inner); }
 function adaptDays(r) {
   const s = r?.summary;
   const days = Array.isArray(s) ? s : Array.isArray(s?.days) ? s.days : (s && typeof s === 'object') ? Object.entries(s).map(([date, v]) => ({ date, ...(v || {}) })) : [];
@@ -2093,8 +2111,7 @@ async function openAdapt() {
     adaptShell(`<p class="sub" style="margin-top:.6rem">Adapt re-plans your Goal or Event forecast from today, like the Adapt button on Xert's calendar. Connect your Xert account to use it.</p><div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet();switchTab('settings')">Connect</button></div>`);
     return;
   }
-  if (sessionStorage.getItem('xc_adapt_denied')) {
-    sessionStorage.removeItem('xc_adapt_denied');
+  if (takeDenied(ADAPT_SCOPE)) {
     adaptShell(`<p class="sub" style="margin-top:.6rem">Your Xert app isn't allowed to change your plan yet, so Xert refused the extra permission. Your connection is unchanged.</p>
       <ol class="sub" style="margin:.6rem 0 0 1.1rem;line-height:1.6"><li>Open <a href="https://www.xertonline.com/integrations/myapp" target="_blank" rel="noopener">Xert → Integrations → My App</a>.</li><li>In <b>My App Info</b>, change <b>What it may do</b> to a fuller option that includes plan changes (<b>plan:write</b>), and save.</li><li>Come back and tap <b>Try again</b>.</li></ol>
       <div class="adapt-actions"><button class="btn btn-primary" onclick="grantAdapt()">Try again</button><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>`);
@@ -2143,6 +2160,98 @@ function adaptError(e) {
   const d = e.body?.details || {};
   const why = e.code === 'taper' ? 'You are in your taper, so there is nothing left to adapt.' : e.code === 'no_plan' ? 'Xert could not find a plan that reaches your target.' : e.message;
   adaptShell(`<p class="sub" style="margin-top:.6rem">${esc(why)}</p>${d.failed_date ? `<p class="sub">Fails on ${esc(d.failed_date)}.</p>` : ''}${arr(d.tips).length ? `<ul class="sub" style="margin:.5rem 0 0 1.1rem">${arr(d.tips).map(t => `<li>${esc(typeof t === 'string' ? t : JSON.stringify(t))}</li>`).join('')}</ul>` : ''}<div class="adapt-actions"><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>`);
+}
+
+/* ---------- Training availability (GET / POST /oauth/v2/calendar/availability, scopes calendar:read / availability:write) ----------
+   Xert answers one date at a time: { date, own, availability, weekday_availability }. A day follows its weekday's setting
+   unless it has its own. The app only ever changes a single day (scope=day), never the weekly pattern.
+   Kept on the device as { at, days: { [date]: { at, day, prev } } }; prev is the day as it was before the app marked it unavailable. */
+const AVAIL_SCOPE = 'availability:write', AVAIL_PATH = '/oauth/v2/calendar/availability', AVAIL_MAX_AGE = 30 * 60_000;
+const availStore = () => LS.get('avail') || { at: 0, days: {} };
+function isUnavailable(date) { return state.mode === 'live' && availStore().days[date]?.day?.availability?.available === false; }
+function putAvail(date, day, prev = null) {
+  const s = availStore(); s.days[date] = { at: Date.now(), day, prev };
+  LS.set('avail', s);
+}
+async function loadAvailability() { // which of the days ahead are marked unavailable; one call per day, so only for the Calendar tab
+  if (state.availLoading || state.syncing || state.tab !== 'calendar' || state.mode !== 'live' || !LS.get('token') || !navigator.onLine) return;
+  const started = Date.now(), last = availStore();
+  if (started - last.at < AVAIL_MAX_AGE && last.from === isoLocal(0)) return;
+  state.availLoading = true;
+  const dates = Array.from({ length: CAL_FUTURE + 1 }, (_, i) => isoLocal(i)), got = {};
+  try {
+    const queue = dates.slice();
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      try { while (queue.length) { const date = queue.shift(); got[date] = await api('availability', `${AVAIL_PATH}?date=${date}`); } }
+      catch (e) { queue.length = 0; throw e; } // stop at the first failure, such as the rate limit
+    }));
+  } catch { /* shown in the diagnostics; the next visit tries again */ } finally { state.availLoading = false; }
+  if (!LS.get('token')) return; // disconnected meanwhile
+  const s = availStore(), days = {};
+  for (const date of dates) {
+    const e = s.days[date];
+    if (e && (e.at >= started || !got[date])) days[date] = e; // changed here while loading, or not answered
+    else if (got[date]) days[date] = { at: started, day: got[date], prev: got[date].availability?.available === false ? e?.prev || null : null };
+  }
+  const complete = dates.every(d => got[d]);
+  LS.set('avail', { at: complete ? started : 0, from: isoLocal(0), days });
+  if (state.model) renderCalendar(state.model);
+  renderDiag();
+}
+// The form that puts a day back exactly as it was
+function availRestoreForm(day) {
+  const a = day?.availability;
+  if (!day?.own || !a) return { reset: 'true' };
+  return { available: String(!!a.available), progressive: String(a.progressive !== false), time: a.time || '', duration: a.duration ?? '', ...(a.intensity ? { intensity: a.intensity } : {}) };
+}
+const availDate = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+function availShell(date, inner) { actionShell('Training availability', availDate(date), inner); }
+async function setAvailable(date, on, { undo = null } = {}) {
+  const p = t => `<p class="sub" style="margin-top:.6rem">${t}</p>`;
+  const buttons = (...b) => `<div class="adapt-actions">${b.join('')}</div>`; // Close is at the top of the sheet
+  const grant = `grantScope('${AVAIL_SCOPE}','avail:${date}:${on ? 1 : 0}')`, retry = `setAvailable('${date}',${on})`;
+  if (state.mode === 'demo' || !LS.get('token')) {
+    availShell(date, p('Connect your Xert account to mark days as unavailable.') + buttons(`<button class="btn btn-primary" onclick="closeSheet();switchTab('settings')">Connect</button>`)); return;
+  }
+  if (takeDenied(AVAIL_SCOPE)) {
+    availShell(date, p("Xert refused the extra permission, so nothing was changed. Your connection still works as before.")
+      + `<ol class="sub" style="margin:.6rem 0 0 1.1rem;line-height:1.6"><li>Open <a href="https://www.xertonline.com/integrations/myapp" target="_blank" rel="noopener">Xert → Integrations → My App</a>.</li><li>In <b>My App Info</b>, change <b>What it may do</b> to an option that includes availability (<b>availability:write</b>), and save.</li><li>Come back and tap <b>Try again</b>.</li></ol>`
+      + buttons(`<button class="btn btn-primary" onclick="${grant}">Try again</button>`)); return;
+  }
+  const askPermission = () => availShell(date, p(`To save your availability in Xert, the app needs one more permission (<b>${AVAIL_SCOPE}</b>). You'll sign in to Xert once more to allow it, and the change is then made.`)
+    + buttons(`<button class="btn btn-primary" onclick="${grant}">Allow and continue</button>`));
+  if (hasScope(AVAIL_SCOPE) === false) { askPermission(); return; }
+  if (state.availSaving) return;
+  state.availSaving = true;
+  availShell(date, p('Saving to Xert…'));
+  try {
+    // Read the day first: it may have been changed on Xert's site, and Undo puts back what is there now
+    const before = await api('availability', `${AVAIL_PATH}?date=${date}`);
+    const kept = availStore().days[date]?.prev;
+    const form = undo ? availRestoreForm(undo)
+      : !on ? { available: 'false' }
+      : kept?.own && kept.availability?.available ? availRestoreForm(kept)
+      : before.weekday_availability?.available ? { reset: 'true' } : { available: 'true' };
+    const same = !undo && before.availability?.available === on; // already changed on Xert's site
+    const day = same ? before : await apiPost('availability (save)', AVAIL_PATH, { date, scope: 'day', ...form }, { idempotencyKey: false });
+    if (day?.availability?.available !== on) throw new Error('Xert answered, but the day did not change.');
+    // keep how the day was set, so "Make available" can bring back its own hours
+    putAvail(date, day, on ? null : before.availability?.available ? before : kept || null);
+    state.availUndo = before;
+    renderCalendar(state.model);
+    const planned = arr(state.model.calendar).filter(d => d.date === date).flatMap(d => d.planned);
+    const what = on ? "You're available again on this day." : "You're marked as unavailable on this day. Other weeks stay as they are.";
+    const plan = on ? 'Your plan only changes when you adapt it.' : planned.length ? `<b>${esc(planned[0].name)}</b> stays in your plan until you adapt it.` : 'Adapt your forecast if you want Xert to plan around it.';
+    availShell(date, p(`${same ? 'Xert already has this.' : 'Saved in Xert.'} ${what}`) + p(plan) + buttons(
+      `<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>`,
+      undo || same ? '' : `<button class="btn btn-soft" onclick="setAvailable('${date}',${!on},{undo:state.availUndo})">Undo</button>`));
+    if (date === isoLocal(0)) syncLive(); // today's target can change with it
+  } catch (e) {
+    if (e.status === 403 && e.code === 'insufficient_scope') askPermission();
+    else availShell(date, p(e.network || /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert, so the change may not have been saved." : `Xert didn't save the change: ${esc(e.message)}`)
+      + buttons(undo ? '' : `<button class="btn btn-primary" onclick="${retry}">Try again</button>`));
+  } finally { state.availSaving = false; }
+  renderDiag();
 }
 
 /* ---------- intervals.icu export (POST /api/v1/athlete/{id}/events/bulk?upsert=true, Basic API_KEY:key) ---------- */
@@ -2261,7 +2370,7 @@ function showTab(t) {
   if (t === 'settings') fillSettings();
   if (t === 'signature' && state.model) requestAnimationFrame(() => renderTrends(state.model));
   if (t !== 'home') window.scrollTo({ top: 0 });
-  if (t === 'calendar') requestAnimationFrame(() => scrollToToday(false));
+  if (t === 'calendar') { requestAnimationFrame(() => scrollToToday(false)); loadAvailability(); }
 }
 function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing your last sync.', true); return; } LS.get('token') ? syncLive() : (switchTab('settings'), toast('Connect your Xert account first.', true)); }
 function setBusy(b) { $('syncIcon').classList.toggle('spin', b); $('syncBtn').disabled = b; renderChrome(); }
@@ -2928,7 +3037,10 @@ function registerSW(onUpdate = showUpdateBar) {
       render();
     } else loadDemo();
     if (LS.get('mode') !== 'demo' && (!cache || Date.now() - cache.at > 10 * 60_000)) syncLive();
-    if (sessionStorage.getItem('xc_after_login') === 'adapt') { sessionStorage.removeItem('xc_after_login'); switchTab('calendar'); openAdapt(); }
+    const after = sessionStorage.getItem('xc_after_login') || ''; sessionStorage.removeItem('xc_after_login');
+    if (after === 'adapt') { switchTab('calendar'); openAdapt(); }
+    const av = after.match(/^avail:(\d{4}-\d\d-\d\d):([01])$/);
+    if (av) { switchTab('calendar'); setAvailable(av[1], av[2] === '1'); }
   } else {
     loadDemo();
   }

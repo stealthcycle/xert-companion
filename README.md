@@ -4,6 +4,7 @@ A personal, mobile-first training dashboard backed by Xert's official API (v2). 
 
 - **Home:** freshness and star rating, focus target, XSS done and remaining (Low / High / Peak), XFAI's reason for today's target, your fitness signature (TP, HIE, PP, LTP, estimated 20-minute power), and the recommended session with its interval profile and alternatives (tap to preview).
 - **Calendar:** a scrolling feed of the past 14 days, today and the next 21 days. Past days show what you rode with actual XSS and breakthroughs, today shows done and remaining, and future days show planned workouts with forecast XSS. "Load" puts a planned workout on Home with its interval chart.
+- **Availability:** **Mark unavailable** on today or any day ahead in the calendar saves that single day to Xert, never the weekly pattern. **Undo** or **Make available** puts back how the day was set. Your plan doesn't move by itself: **Preview new forecast** opens Adapt, which plans around the day once you apply it.
 - **Fitness:** trend charts of TP, HIE and PP over 7, 30 or 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
 - **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused, plus a route map for outdoor rides. Xert only keeps GPS for rides recorded with its EBC app or sent by Hammerhead, so for other rides the app finds the same ride in intervals.icu (using the API key saved under **Send to intervals.icu**) and draws its GPS track. Rides that reached intervals.icu from Strava have no GPS there, because Strava doesn't allow intervals.icu to share it. Map images come from OpenStreetMap (no key needed).
 - **Weather:** the daily forecast from [Open-Meteo](https://open-meteo.com/) (free, no key) on today and the planned days, up to 16 days ahead. Search for your town or use your device's location under **Sync → Weather**. The location is rounded to about 1 km, kept on the device and sent only to Open-Meteo; no weather request is made until you set one. The forecast refreshes when it is more than an hour old.
@@ -16,7 +17,7 @@ It is one static page with no build step, no server code and no third-party scri
 
 - **Sign-in:** OAuth Authorization Code with PKCE (S256), the flow Xert requires for a personal "My App". No client secret exists or is stored.
 - **No proxy needed:** Xert allows browser calls (CORS) from `localhost` / `127.0.0.1` and from the origin of any https redirect URI you register.
-- **Scopes (read-only):** `profile training:read workouts:read activities:read calendar:read`. The app never writes to your account.
+- **Scopes:** `profile training:read workouts:read activities:read calendar:read`, all read-only. Two features write to Xert, only when you tap them, and each asks for its own permission the first time: **Adapt** (`plan:write`) and **Mark unavailable** (`availability:write`).
 - **Tokens:** kept in this browser's localStorage only. Access tokens last about an hour; the app refreshes them automatically and stores the rotated refresh token. "Disconnect" revokes the token.
 - **Endpoints used per sync (about 8 calls; the personal limit is 60/min):**
   - `GET /oauth/v2/user` (signature, freshness)
@@ -27,6 +28,7 @@ It is one static page with no build step, no server code and no third-party scri
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
   - For a planned calendar session: `GET /oauth/v2/training/suggestions?alternatives_to={planned path}&limit=1` first. The calendar gives the planned activity's path, not the workout's; `reference.workout_id` in this answer is the workout to load
+  - When you open the Calendar tab, at most every 30 minutes: `GET /oauth/v2/calendar/availability?date=…` for today and each of the next 21 days, because it takes one date per call
   - On demand: `GET /oauth/v2/activity/{path}?include_session_data=1&resolution=5` when you open a ride
   - On demand, for the route map when the ride's streams have no GPS: `GET /oauth/activity/{path}/analysis?include_streams=1&resolution=5` (Xert's recorded columns, GPS included for EBC and Hammerhead rides)
   - Then, only if an intervals.icu key is saved: intervals.icu `GET /api/v1/athlete/{id}/activities?oldest=…&newest=…` and `GET /api/v1/activity/{id}/streams.json?types=latlng`
@@ -65,6 +67,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 56:** mark a day as unavailable from the calendar. It is saved in Xert for that day only, with Undo, and Adapt can then plan around it. Days marked unavailable on Xert's site show it too.
 - **Build 55:** weather forecast for your planned days: conditions, high and low, chance of rain and wind on today and every calendar day up to 16 days ahead, a weather icon and high under each of the next 7 days on Home, and the day's weather on the session card. Set where you ride under **Sync → Weather**.
 - **Build 54:** High and Peak XSS show one decimal, as on Xert's Today page (7.6 / 8.8 instead of 8 / 9), so the numbers match the bucket fill. A bucket gets its tick from 80% of the target, a rule inferred from what Xert ticks (it isn't published), and a ✓ shows on Home when all of today's targets are met. Remaining keeps its decimals (1.6 = 1.2H + 0.4P).
 - **Build 53:** fix: today's Remaining adds up. Its total is now the sum of the Low / High / Peak shown next to it (1 XSS for 0L / 1H / 0P, where it said 2), on Home, in the calendar and in the widget data. "What's this?" explains why some can remain when Done is above the target.
