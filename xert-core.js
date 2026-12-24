@@ -1,7 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
-const CORE_BUILD = 57; // keep equal to BUILD in index.html and sw.js
+const CORE_BUILD = 58; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;

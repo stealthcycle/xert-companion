@@ -67,6 +67,12 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 58:**
+  - The Magic Buckets show the right power for each bucket: Low is under TP, High is over TP and Peak is short sprints. They used to say High was LTP to TP, which fills Low.
+  - Plan changes go to intervals.icu by themselves when the app syncs, once your key is saved there. Turn it off under **Sync → Send to intervals.icu**. The daily job also starts earlier.
+  - A day with a 0 XSS target says "Rest day", and a workout Xert still suggests is shown as optional.
+  - Opened offline on a later day, the app shows that day's plan from the last sync instead of the earlier day's target and workout.
+  - A workout you opened from the calendar stays open after a sync, and "Last 7 days" counts breakthroughs from those 7 days only (it counted 14).
 - **Build 56:** mark a day as unavailable from the calendar. It is saved in Xert for that day only, with Undo, and Adapt can then plan around it. Days marked unavailable on Xert's site show it too.
 - **Build 55:** weather forecast for your planned days: conditions, high and low, chance of rain and wind on today and every calendar day up to 16 days ahead, a weather icon and high under each of the next 7 days on Home, and the day's weather on the session card. Set where you ride under **Sync → Weather**.
 - **Build 54:** High and Peak XSS show one decimal, as on Xert's Today page (7.6 / 8.8 instead of 8 / 9), so the numbers match the bucket fill. A bucket gets its tick from 80% of the target, a rule inferred from what Xert ticks (it isn't published), and a ✓ shows on Home when all of today's targets are met. Remaining keeps its decimals (1.6 = 1.2H + 0.4P).
@@ -101,7 +107,7 @@ Personal tool, not affiliated with Xert. API terms: https://www.xertonline.com/l
 
 ## Daily automatic send to intervals.icu
 
-A GitHub Action (`.github/workflows/send-to-icu.yml`) runs every morning at about 5 am Melbourne time and sends the next 14 days of planned Xert workouts to intervals.icu, even when the app is closed. It uses the same logic as the app's **Send planned workouts** button (`xert-core.js`), and you can also run it by hand from the Actions tab.
+A GitHub Action (`.github/workflows/send-to-icu.yml`) runs early every morning Melbourne time and sends the next 14 days of planned Xert workouts to intervals.icu, even when the app is closed. It uses the same logic as the app's **Send planned workouts** button (`xert-core.js`), and you can also run it by hand from the Actions tab. It is scheduled for 1:17 am (12:17 am in winter) because GitHub has been starting it 3 to 6 hours late. The app also sends plan changes itself when it syncs.
 
 Setup (repo **Settings → Secrets and variables → Actions**):
 
