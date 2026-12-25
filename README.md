@@ -67,6 +67,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 59:** the day bar on Today splits what you've done into Low, High and Peak colours; what's left is a faded version of the same colours, and the green "Done" is gone.
 - **Build 58:**
   - The Magic Buckets show the right power for each bucket: Low is under TP, High is over TP and Peak is short sprints. They used to say High was LTP to TP, which fills Low.
   - Plan changes go to intervals.icu by themselves when the app syncs, once your key is saved there. Turn it off under **Sync → Send to intervals.icu**. The daily job also starts earlier.
