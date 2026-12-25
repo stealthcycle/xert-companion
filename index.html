@@ -147,7 +147,10 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .xbar > div { height: 100%; }
 .daybar { display: flex; height: .7rem; border-radius: 99px; overflow: hidden; background: var(--sub); border: 1px solid var(--line); gap: 2px; }
 .daybar > div { height: 100%; transition: width .5s; }
-.bg-done { background: var(--good); }
+.bg-done { background: var(--dim); } /* ridden, but Xert gave no Low / High / Peak split */
+.daybar > .left { min-width: 5px; } /* a very small rest stays visible */
+.left.bg-low { background: color-mix(in srgb, var(--low) 32%, var(--card)); } .left.bg-high { background: color-mix(in srgb, var(--high) 32%, var(--card)); } .left.bg-peak { background: color-mix(in srgb, var(--peak) 32%, var(--card)); }
+.legend i.key-left { background: color-mix(in srgb, var(--muted) 32%, var(--card)); }
 .phone-only-inline { display: none; }
 .legend { display: flex; gap: 1rem; font-size: .85rem; color: var(--muted); flex-wrap: wrap; }
 .legend i { display: inline-block; width: .6rem; height: .6rem; border-radius: 3px; margin-right: .35rem; vertical-align: 0; }
@@ -474,8 +477,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   #formCard .divide { margin-top: .7rem; padding-top: .65rem !important; }
   #formCard .divide > .row { margin-bottom: .4rem !important; }
   #formCard .day-head { display: none; }
-  #formCard .day-key { margin-top: .4rem !important; gap: .75rem; }
-  #formCard .day-left { display: none; }
+  #formCard .day-key { margin-top: .4rem !important; gap: .3rem .55rem; }
   #formCard .phone-only-inline { display: inline; }
   /* the reason for today's target moves to the session card on phones */
   #formCard .reason { display: none; }
@@ -616,7 +618,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
           <div class="divide" style="padding-top:.9rem">
             <div class="row day-head" style="font-size:.95rem;margin-bottom:.45rem"><span class="c-mu" style="font-weight:600">Today's target</span><span id="progLabel" style="font-weight:700">—</span></div>
             <div id="dayBar" class="daybar" role="img" aria-label="Today's target progress"></div>
-            <div class="legend day-key" style="margin-top:.45rem"><span><i class="bg-done"></i>Done</span><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span class="c-dim day-left" style="margin-left:auto">left to ride</span><b id="progLabel2" class="phone-only-inline" style="margin-left:auto;color:var(--ink)"></b></div>
+            <div class="legend day-key" style="margin-top:.45rem"><span><i class="bg-low"></i>Low</span><span><i class="bg-high"></i>High</span><span><i class="bg-peak"></i>Peak</span><span><i class="key-left"></i>Remaining</span><b id="progLabel2" class="phone-only-inline" style="margin-left:auto;color:var(--ink)"></b></div>
           </div>
           <p id="reasonSummary" class="reason hidden"></p>
           <details class="glossary"><summary><span class="gl-full">What do these numbers mean?</span><span class="gl-ab">What's this?</span></summary>
@@ -628,7 +630,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
               <dt>XSS</dt><dd>Xert Strain Score: how much training stress a ride adds, like TSS.</dd>
               <dt>Low / High / Peak (L / H / P)</dt><dd>The XSS split by intensity. Low is below threshold (endurance), High is above threshold and uses HIE, Peak is short maximal efforts near PP. "66L / 14H / 4P" means 66 Low, 14 High and 4 Peak.</dd>
               <dt>TP, HIE, PP, LTP</dt><dd>Your fitness signature. TP is threshold power, about what you can hold for an hour. HIE is your high-intensity energy above TP, in kJ. PP is peak power for a few seconds. LTP is the lower threshold, the top of easy riding.</dd>
-              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today, Remaining is what's left. Low, High and Peak are counted separately: extra Low doesn't make up for missing High, so a little can remain even when Done is above the target. A ✓ means the target counts as met, from about 80% (estimated from what Xert ticks).</dd>
+              <dt>Target, Forecast, Done, Remaining</dt><dd>Target is Xert's XSS goal for a day. Forecast is what the plan schedules. Done is what you've ridden today (solid colours in the bar), Remaining is what's left (faded colours). Low, High and Peak are counted separately: extra Low doesn't make up for missing High, so a little can remain even when Done is above the target. A ✓ means the target counts as met, from about 80% (estimated from what Xert ticks).</dd>
             </dl>
           </details>
         </div>
@@ -848,7 +850,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 58 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 59 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -861,7 +863,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 58; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 59; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1766,7 +1768,7 @@ function renderChart(detail, sig, wo) {
   });
 }
 
-/* one bar for the day: done (green), then what's left split Low / High / Peak, scaled to the larger of target and done */
+/* one bar for the day: what's done split Low / High / Peak, then what's left in faded versions of the same colours, scaled to the larger of target and done */
 function dayBarInner(daily, completed, remaining) {
   const done = completed?.total || 0, tgt = daily?.total || 0;
   if (!(tgt > 0) && !(done > 0)) return '';
@@ -1774,7 +1776,8 @@ function dayBarInner(daily, completed, remaining) {
   const remTot = rem ? (rem.low || 0) + (rem.high || 0) + (rem.peak || 0) : 0;
   const scale = Math.max(tgt, done + remTot, 1);
   const seg = (cls, v) => v > 0 ? `<div class="${cls}" style="width:${v / scale * 100}%"></div>` : '';
-  return seg('bg-done', done) + (rem ? seg('bg-low', rem.low) + seg('bg-high', rem.high) + seg('bg-peak', rem.peak) : '');
+  const split = (x, cls) => seg(`bg-low${cls}`, x.low) + seg(`bg-high${cls}`, x.high) + seg(`bg-peak${cls}`, x.peak);
+  return (completed?.low != null ? split(completed, '') : seg('bg-done', done)) + (rem ? split(rem, ' left') : '');
 }
 /* next 7 days: XSS target per day (or the planned sessions' XSS), tomorrow highlighted; tap a day to see it in the calendar */
 function renderWeek(m) {
