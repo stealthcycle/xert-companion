@@ -1,0 +1,38 @@
+{
+ "at": "2026-12-26T07:46:49.869Z",
+ "date": "2026-12-26",
+ "status": {
+  "freshness": "Very tired",
+  "stars": 3.6,
+  "level": "Competitive",
+  "tl": 96.4,
+  "rl": 123.1,
+  "form": 5.6
+ },
+ "xss": {
+  "daily": {
+   "total": 269.3,
+   "low": 269.3,
+   "high": 0,
+   "peak": 0
+  },
+  "completed": {
+   "total": 273.2,
+   "low": 258.3,
+   "high": 13.2,
+   "peak": 1.7
+  },
+  "remaining": {
+   "total": 11,
+   "low": 11,
+   "high": 0,
+   "peak": 0
+  }
+ },
+ "workout": {
+  "name": "Low Intensity Training",
+  "durationSec": null,
+  "xss": 269.291015625
+ },
+ "reason": "Today is a low intensity day in your training plan's forecast: 269 XSS, at difficulty 91. Your status is Very tired."
+}
