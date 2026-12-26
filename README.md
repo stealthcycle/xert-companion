@@ -67,7 +67,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
-- **Build 60:** the Magic Buckets show High and Peak XSS you rode even when none was planned, marked "not planned", instead of "— XSS, not needed". With no target to fill against, their level is drawn against the day's biggest target.
+- **Build 60:** the Magic Buckets show High and Peak XSS you rode even when none was planned, marked "not planned", instead of "— XSS, not needed". An empty bucket with no target now says "not required". With no target to fill against, their level is drawn against the day's biggest target.
 - **Build 59:** the day bar on Today splits what you've done into Low, High and Peak colours; what's left is a faded version of the same colours, and the green "Done" is gone.
 - **Build 58:**
   - The Magic Buckets show the right power for each bucket: Low is under TP, High is over TP and Peak is short sprints. They used to say High was LTP to TP, which fills Low.

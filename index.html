@@ -1714,14 +1714,14 @@ function bucketsHtml(target, done, sig) {
     const fill = frac > 0 ? `<path d="M${2 + xAt(y)} ${y} L${W - 2 - xAt(y)} ${y} L${W - 2 - inset} ${bot} Q${W / 2} ${bot + 3} ${2 + inset} ${bot} Z" style="fill:${col}" opacity=".85"/>` : '';
     const lit = on || extra, tint = lit ? `<path d="${shape}" style="fill:${col}" opacity=".12"/>` : '';
     return `<div class="bkt${lit ? '' : ' off'}">
-      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${n(d)} of ${n(t)} XSS${full ? ', target met' : ''}` : extra ? `${n(d)} XSS done, none planned` : 'none needed'}">
+      <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}: ${on ? `${n(d)} of ${n(t)} XSS${full ? ', target met' : ''}` : extra ? `${n(d)} XSS done, none planned` : 'none required'}">
         ${tint}${fill}<path d="${shape}" fill="none" style="stroke:${lit ? col : 'var(--line2)'}" stroke-width="2.5" stroke-linejoin="round"/>
         <path d="M-2 ${top} L${W + 2} ${top}" style="stroke:${lit ? col : 'var(--line2)'}" stroke-width="3.5" stroke-linecap="round"/>
         ${full ? `<circle cx="${W / 2}" cy="${top + 18}" r="9" fill="var(--card)"/><path d="M${W / 2 - 4.5} ${top + 18} l3 3 l6 -6.5" fill="none" style="stroke:${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
       </svg>
       <b style="color:${lit ? (k === 'high' ? 'var(--high-ink)' : col) : 'var(--muted)'}">${label}</b>
       <span class="bv">${on ? (done ? `${n(d)} / ${n(t)}` : n(t)) : extra ? n(d) : '—'}<small> XSS</small></span>
-      <span class="bb">${on ? esc(band) : extra ? 'not planned' : 'not needed'}</span></div>`;
+      <span class="bb">${on ? esc(band) : extra ? 'not planned' : 'not required'}</span></div>`;
   }).join('');
   return `<div class="buckets">${cells}</div><p class="bk-note">${left ? `No fixed intervals: ride at your own pace and fill each bucket to its target.${done ? '' : ' Buckets fill as you ride today.'}` : 'Today\'s targets are met.'}</p>`;
 }
