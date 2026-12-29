@@ -86,7 +86,7 @@ header.banner { background: var(--banner); color: var(--banner-ink); box-shadow:
 .conn-dot.live { background: #14935F; } .conn-dot.demo { background: #E89A0C; }
 
 /* Pill tabs */
-nav.tabs { position: sticky; top: .6rem; z-index: 40; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .35rem; display: grid; grid-template-columns: repeat(4, 1fr); gap: .35rem; box-shadow: var(--shadow); }
+nav.tabs { position: sticky; top: .6rem; z-index: 40; background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: .35rem; display: grid; grid-template-columns: repeat(5, 1fr); gap: .35rem; box-shadow: var(--shadow); }
 nav.tabs button { border: 0; border-radius: 999px; padding: .65rem 1rem; font-size: 1rem; font-weight: 600; background: transparent; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: .55rem; }
 nav.tabs button:hover { background: var(--sub); }
 nav.tabs button.on { background: var(--brand); color: #fff; }
@@ -369,6 +369,19 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .pd-table tr:last-child td { border-bottom: 0; }
 .pd-table tr:first-child td { font-size: .8rem; font-weight: 700; color: var(--muted); }
 
+/* Program */
+.pg-name { font-size: 1.55rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.15; margin-top: .5rem; overflow-wrap: anywhere; }
+.pg-days { display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; flex-wrap: wrap; margin: 1rem 0 .4rem; font-weight: 600; color: var(--muted); font-size: .95rem; }
+.pg-days b { color: var(--ink); font-size: 1.15rem; }
+.pg-facts { display: grid; grid-template-columns: auto 1fr; gap: .3rem 1rem; margin: 1rem 0 0; font-size: .95rem; }
+.pg-facts dt { color: var(--muted); } .pg-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pg-take { margin: .8rem 0 0; padding-left: 1.15rem; font-size: .95rem; line-height: 1.5; color: var(--ink2); }
+.pg-take li + li { margin-top: .4rem; }
+.pg-goal { padding: .7rem 0; border-top: 1px solid var(--line); display: flex; align-items: baseline; justify-content: space-between; gap: .75rem; }
+.pg-goal .m { display: block; font-size: .85rem; color: var(--muted); }
+.pg-table td.pg-m { font-weight: 700; } .pg-table td small { display: block; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.pg-table tr:first-child td { vertical-align: bottom; line-height: 1.25; }
+
 /* Settings */
 .field { display: flex; flex-direction: column; gap: .3rem; margin-top: .9rem; }
 .field label { font-size: .85rem; color: var(--muted); font-weight: 600; }
@@ -588,6 +601,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
   <nav class="tabs" aria-label="Sections">
     <button id="nav-home" class="on" onclick="switchTab('home')"><svg class="i lg"><use href="#i-home"/></svg>Today</button>
     <button id="nav-calendar" onclick="switchTab('calendar')"><svg class="i lg"><use href="#i-cal"/></svg>Calendar</button>
+    <button id="nav-program" onclick="switchTab('program')"><svg class="i lg"><use href="#i-target"/></svg>Program</button>
     <button id="nav-signature" onclick="switchTab('signature')"><svg class="i lg"><use href="#i-trend"/></svg>Fitness</button>
     <button id="nav-settings" onclick="switchTab('settings')"><svg class="i lg"><use href="#i-sliders"/></svg>Sync</button>
   </nav>
@@ -710,6 +724,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
       <div id="calFeed" class="cal-feed"></div>
     </div>
   </section>
+
+  <!-- ============ PROGRAM ============ -->
+  <section id="page-program" class="page"><div id="programBody"></div></section>
 
   <!-- ============ FITNESS ============ -->
   <section id="page-signature" class="page">
@@ -850,7 +867,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 62 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 63 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -863,7 +880,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 62; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 63; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1176,6 +1193,7 @@ function buildModel(raw) {
     wotd: todayWo, suggestions, calendar,
     workoutDetails: raw.workoutDetails || {},
     history, medals,
+    program: readProgram(raw, status, user),
   };
 }
 
@@ -1207,7 +1225,7 @@ async function syncLive() {
   const raw = { day: today };
   try {
     // Xert's calendar endpoint takes up to 31 days per call, so the 36-day window is two calls.
-    const [user, status, td, targets, calA, calB, history] = await Promise.all([
+    const [user, status, td, targets, calA, calB, history, plan, planned] = await Promise.all([
       api('user', '/oauth/v2/user', { optional: true }),
       api('training/status', '/oauth/v2/training/status', { optional: true }),
       api('training/today', '/oauth/v2/training/today?limit=5&kinds=workout', { optional: true }),
@@ -1215,8 +1233,11 @@ async function syncLive() {
       api('calendar (past)', `/oauth/v2/calendar?from=${from}&to=${mid}`, { optional: true }),
       api('calendar (ahead)', `/oauth/v2/calendar?from=${mid2}&to=${to}`, { optional: true }),
       api('fitness/history', `/oauth/v2/fitness/history?from=${isoLocal(-365)}&to=${today}&kind=completed&fields=signature,training_load,recovery_load,form`, { optional: true }),
+      api('plan/progress', `/oauth/v2/plan/progress${state.planChanged ? '?fresh=1' : ''}`, { optional: true }), // Xert keeps its copy for 10 minutes
+      api('fitness/history (planned)', `/oauth/v2/fitness/history?from=${today}&to=${isoLocal(365)}&kind=planned&fields=signature,training_load`, { optional: true }),
     ]);
-    Object.assign(raw, { user, status, today: td, targets, calendar: mergeCalendars(calA, calB), history });
+    if (plan) state.planChanged = false;
+    Object.assign(raw, { user, status, today: td, targets, calendar: mergeCalendars(calA, calB), history, plan, planned });
     // Medals (gold / silver / bronze) come from the breakthroughs list; 400 days max per call
     raw.breakthroughs = await api('fitness/breakthroughs', `/oauth/v2/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true })
       || await api('fitness/breakthroughs (v1 path)', `/oauth/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true });
@@ -1435,7 +1456,7 @@ function demoRaw() {
     },
     targets: { days: [{ date: D(0), today: true, source: 'XFAI', daily: X(84, 66, 14, 4), completed: done ? X(84, 66, 14, 4) : xssZero(), remaining: done ? xssZero() : X(84, 66, 14, 4), recovery_days: { low: 0, high: 0.4, peak: 0.2 } }] },
     calendar: { days },
-    history: demoHistory(past),
+    ...demoPlan(demoHistory(past)),
     workoutDetails: sets,
   };
 }
@@ -1450,6 +1471,8 @@ function loadDemo() {
     'training/today': ['/oauth/v2/training/today?limit=5&kinds=workout', 'today'],
     'training/targets': [`/oauth/v2/training/targets?from=${isoLocal(0)}&to=${isoLocal(0)}`, 'targets'],
     calendar: [`/oauth/v2/calendar?from=${isoLocal(-CAL_PAST)}&to=${isoLocal(CAL_FUTURE)}`, 'calendar'],
+    'plan/progress': ['/oauth/v2/plan/progress', 'plan'],
+    'fitness/history (planned)': [`/oauth/v2/fitness/history?from=${isoLocal(0)}&to=${isoLocal(365)}&kind=planned`, 'planned'],
     'fitness/history': [`/oauth/v2/fitness/history?from=${isoLocal(-365)}&to=${isoLocal(0)}&kind=completed`, 'history'],
   };
   for (const [label, [path, key]] of Object.entries(map)) state.diag[label] = { label, path, status: 'sample', ms: 0, body: state.raw[key] };
@@ -1507,7 +1530,7 @@ const fmtKg = w => w == null ? '—' : String(round(w, 1));
    ===================================================================== */
 function render() {
   const m = state.model; if (!m) return;
-  renderChrome(); renderHome(m); renderCalendar(m); renderSignaturePage(m); renderTrends(m); renderSettings(); renderDiag();
+  renderChrome(); renderHome(m); renderCalendar(m); renderSignaturePage(m); renderTrends(m); renderProgram(m); renderSettings(); renderDiag();
 }
 
 function renderChrome() {
@@ -2196,7 +2219,7 @@ async function applyAdapt() {
     const r = await apiPost('adapt apply', '/oauth/v2/plan/adapt', form);
     adaptShell(`<p class="sub" style="margin-top:.6rem">Done. Xert has adapted your forecast.</p>${adaptSummaryHtml(r)}<div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet()">Close</button></div>`);
     toast('Forecast adapted. Syncing…');
-    state.adaptPreview = null;
+    state.adaptPreview = null; state.planChanged = true;
     syncLive();
   } catch (e) { adaptError(e); }
   renderDiag();
@@ -2476,6 +2499,7 @@ function showTab(t) {
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.id === 'nav-' + t));
   if (t === 'settings') fillSettings();
   if (t === 'signature' && state.model) requestAnimationFrame(() => renderTrends(state.model));
+  if (t === 'program' && state.model) requestAnimationFrame(() => renderProgram(state.model));
   if (t !== 'home') window.scrollTo({ top: 0 });
   if (t === 'calendar') { requestAnimationFrame(() => scrollToToday(false)); loadAvailability(); }
 }
@@ -2535,7 +2559,7 @@ function niceTicks(min, max, n = 3) {
 
 /**
  * opts: { points:[{t, ...}], series:[{key,label,color,step}], height, fmtY, fmtX, tip(p)->html,
- *         markers(p)->bool, zero:bool, xDomain:[t0,t1], legend:bool }
+ *         markers(p)->bool, zero:bool, xDomain:[t0,t1], legend:bool, vline:{t,label} }; a series with dash:true is drawn dashed
  */
 function lineChart(el, o) {
   const pts = o.points.filter(p => o.series.some(s => p[s.key] != null));
@@ -2558,6 +2582,11 @@ function lineChart(el, o) {
   const xt = [t0, (t0 + t1) / 2, t1];
   xt.forEach((t, i) => g += `<text x="${x(t).toFixed(1)}" y="${H - 4}" text-anchor="${['start', 'middle', 'end'][i]}" class="ax">${fx_(t)}</text>`);
 
+  if (o.vline && o.vline.t > t0 && o.vline.t < t1) {
+    const X = x(o.vline.t), right = X > L + iw * 0.8;
+    g += `<line x1="${X.toFixed(1)}" x2="${X.toFixed(1)}" y1="${T}" y2="${T + ih}" class="zero-l" stroke-width="1" stroke-dasharray="3 3"/><text x="${(X + (right ? -4 : 4)).toFixed(1)}" y="${T + 9}" text-anchor="${right ? 'end' : 'start'}" class="ax">${esc(o.vline.label)}</text>`;
+  }
+
   let lines = '', ends = '';
   for (const s of o.series) {
     const sp = pts.filter(p => p[s.key] != null);
@@ -2567,7 +2596,7 @@ function lineChart(el, o) {
       if (!i) d += `M${X},${Y}`; else d += s.step ? `H${X}V${Y}` : `L${X},${Y}`;
     });
     if (s.step && sp.length) d += `H${x(t1).toFixed(1)}`;
-    lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    lines += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"${s.dash ? ' stroke-dasharray="2 5"' : ''}/>`;
     if (o.endLabels && sp.length) {
       const lp = sp[sp.length - 1];
       ends += `<text x="${W - R + 5}" y="${(y(lp[s.key]) + 3).toFixed(1)}" class="endl">${esc(s.label)}</text>`;
@@ -2579,7 +2608,7 @@ function lineChart(el, o) {
     marks += `<circle cx="${x(p.t).toFixed(1)}" cy="${y(p[s.key]).toFixed(1)}" r="5" fill="#E8590C" class="ring" stroke-width="2"/>`;
   }
   const legend = o.series.length > 1 && o.legend !== false
-    ? `<div class="chart-legend">${o.series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
+    ? `<div class="chart-legend">${o.series.map(s => `<span><i style="background:${s.dash ? `repeating-linear-gradient(90deg,${s.color} 0 3px,transparent 3px 6px)` : s.color}"></i>${esc(s.label)}</span>`).join('')}</div>` : '';
   el.innerHTML = `${legend}<div class="chart-wrap"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.aria || 'chart')}">${g}${lines}${marks}${ends}
     <g class="hover" style="display:none"><line class="hx" y1="${T}" y2="${T + ih}" stroke-width="1" stroke-dasharray="3,3"/>${o.series.map(s => `<circle class="hd ring" r="4.5" fill="${s.color}" stroke-width="2"/>`).join('')}</g>
     <rect x="${L}" y="0" width="${iw}" height="${H}" fill="transparent" class="hit"/></svg><div class="tip" style="display:none"></div></div>`;
@@ -2612,7 +2641,7 @@ function lineChart(el, o) {
    GET /oauth/v2/fitness/history -> { points:[{date, path, name, breakthrough,
    signature, training_load, recovery_load, form}] } oldest first
    ===================================================================== */
-function readHistory(raw) {
+function readHistory(raw, planned = false) { // planned: the forecast's points instead of the rides
   if (!raw) return null;
   const pts = Array.isArray(raw) ? raw : arr(raw.points || raw.data || raw.history);
   const out = pts.map(p => {
@@ -2623,9 +2652,9 @@ function readHistory(raw) {
       t: isNaN(t) ? dateFromIso(iso).getTime() : t, iso, name: p.name || 'Activity', path: p.path || null,
       planned: !!p.planned, bt: btOf(p) === 'bt', near: btOf(p) === 'near', medal: medalOf(p.medal) || medalFromFlag(p.breakthrough), type: p.activity_type || null,
       tp: sig.tp, hie: sig.hie, pp: sig.pp, ltp: sig.ltp,
-      tl: normXss(p.training_load)?.total ?? null, rl: normXss(p.recovery_load)?.total ?? null, form: num(p.form),
+      tl: normXss(p.training_load)?.total ?? null, tlx: normXss(p.training_load), rl: normXss(p.recovery_load)?.total ?? null, form: num(p.form),
     };
-  }).filter(p => p.iso && !p.planned).sort((a, b) => a.t - b.t);
+  }).filter(p => p.iso && p.planned === planned).sort((a, b) => a.t - b.t);
   let prev = null;
   for (const p of out) {
     if (p.bt && prev && p.tp != null && !['tp', 'hie', 'pp'].some(k => p[k] != null && prev[k] != null && p[k] > prev[k] + 0.05)) { p.bt = false; p.near = true; }
@@ -2696,6 +2725,132 @@ function renderTrends(m) {
   btBox.querySelectorAll('button').forEach(b => b.onclick = () => { const p = bts[+b.dataset.bi].p; openRide({ path: p.path, name: p.name, iso: p.iso, breakthrough: true, medal: p.medal }); });
 }
 function setTrendDays(d) { state.trendDays = d; renderTrends(state.model); }
+
+/* =====================================================================
+   PROGRAM (the plan and how it's going)
+   GET /oauth/v2/plan/progress -> { available, program, as_of, plan, headline, takeaways, projection, adherence, pace, remaining }
+   GET /oauth/v2/fitness/history?kind=planned -> the forecast's points, one per planned session
+   ===================================================================== */
+function readProgram(raw, status, user) {
+  const r = raw.plan || {}, prog = r.program || raw.today?.program || null;
+  if (!prog && !r.plan) return null;
+  const up = prog?.upcoming_plan || null;
+  const running = r.available !== false && !!r.plan;
+  const src = running ? prog || {} : up || prog || {}, goal = src.target || {};
+  const forecast = readHistory(raw.planned, true) || [];
+  return {
+    running, upcoming: !running && !!up,
+    type: (running && r.plan.type) || src.type || null, name: src.name || null, goalText: running ? r.plan.goal || null : null,
+    importedBy: src.imported_by || null, rate: prog?.improvement_rate || null, forecastAi: !!prog?.forecast_ai,
+    start: (running ? r.plan.start_date : up?.starts_on) || null, end: (running && r.plan.target_date) || src.target_date || null,
+    focus: goal.focus || null, specificity: goal.specificity || null, focusPower: num(goal.focus_power), targetXss: num(goal.target_xss),
+    event: goal.event || null, weight: num(user.weight), targetWeight: num(goal.race?.target_weight),
+    asOf: r.as_of || raw.day || null, headline: r.headline || null, takeaways: arr(r.takeaways).map(t => t?.text).filter(Boolean),
+    projection: r.projection || null, adherence: r.adherence || null, pace: arr(r.pace), remaining: r.remaining || null,
+    reportUrl: /^https:\/\/([\w-]+\.)*xertonline\.com\//.test(r.report_url || '') ? r.report_url : null,
+    load: normXss(status.training_load), forecast,
+  };
+}
+const PLAN_TYPE = { goal: 'Goal', event: 'Event', race: 'Race', base_build_peak: 'Base, Build, Peak', challenge: 'Challenge', continuous: 'Continuous' };
+const planWords = k => { const t = String(k || '').replace(/^STATUS_/, '').replace(/_/g, ' ').toLowerCase(); return t && t[0].toUpperCase() + t.slice(1); };
+const planColor = k => /AT_RISK|SLIGHTLY/.test(k || '') ? 'var(--warn)' : /BEHIND/.test(k || '') ? 'var(--bad)' : /ON_TRACK|ON_PACE/.test(k || '') ? 'var(--good)' : 'var(--muted)';
+const planPill = k => k ? `<span class="pill" style="color:${planColor(k)}">${esc(planWords(k))}</span>` : '';
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+
+function renderProgram(m) {
+  const box = $('programBody'), g = m.program;
+  if (state.tab !== 'program') return; // the charts need a visible container to size
+  const head = (color, icon, title, sub) => `<div class="hrow"><div class="ico ${color}"><svg><use href="#${icon}"/></svg></div><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
+  const xertBtn = (url = 'https://www.xertonline.com', label = 'Open Xert') => `<a class="btn btn-soft" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+  if (!g) {
+    const asked = 'plan' in state.raw;
+    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}<div class="empty">${asked ? "Xert didn't return your program. The Sync tab shows what it answered." : 'Tap Sync to load your program.'}</div></div>`;
+    return;
+  }
+  const day = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
+  const raceLike = g.type === 'race' || g.type === 'event';
+  const endName = g.type === 'race' ? 'race day' : g.type === 'event' ? 'event day' : 'target date';
+  const facts = [
+    [g.type === 'race' ? 'Race day' : g.type === 'event' ? 'Event day' : 'Target date', g.end && day(g.end)],
+    ['Starts', g.upcoming && g.start && day(g.start)],
+    ['Goal', g.goalText !== g.name && g.goalText],
+    ['Focus', g.focus && [g.specificity, g.focus].filter(Boolean).join(' ')],
+    ['Focus power', g.focusPower && `${fx(g.focusPower)} W`],
+    ['Event', g.event && [g.event.type, g.event.terrain, num(g.event.duration) ? fmtDur(g.event.duration) : null].filter(Boolean).join(' · ')],
+    ['Target XSS', g.targetXss && fx(g.targetXss)],
+    ['Weight', g.targetWeight && `${g.weight ? `${fmtKg(g.weight)} kg now, ` : ''}${fmtKg(g.targetWeight)} kg on race day`],
+    ['Plan from', g.importedBy],
+    ['Improvement rate', !g.running && !g.upcoming && g.rate],
+  ].filter(f => f[1]);
+  const factsHtml = facts.length ? `<dl class="pg-facts">${facts.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : '';
+  const title = g.name || (PLAN_TYPE[g.type] ? `${PLAN_TYPE[g.type]} ${g.running || g.forecastAi || g.upcoming ? 'plan' : 'program'}` : 'Your program');
+  const top = (extra = '') => `<span class="tag">${esc(PLAN_TYPE[g.type] || planWords(g.type) || 'Program')}</span><h3 class="pg-name">${esc(title)}</h3>${extra}`;
+
+  if (!g.running) {
+    const wait = g.start ? dayDiff(g.start) : null;
+    const note = g.upcoming ? (wait > 0 ? `Your plan starts in ${plural(wait, 'day')}.` : 'Your plan is due to start. Sync to see its progress.')
+      : "You're on Xert's adaptive training advice. Progress against a plan shows here when a Goal, Event or Race plan is running.";
+    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}${top()}<p class="sub" style="margin-top:.5rem">${note}</p>${factsHtml}<div class="btn-row">${xertBtn()}</div></div>`;
+    return;
+  }
+
+  // Day count from the dates, so it's right when a saved sync is opened on a later day
+  const total = g.start && g.end ? dayDiff(g.end) - dayDiff(g.start) + 1 : null, at = g.start ? 1 - dayDiff(g.start) : null, left = g.end ? dayDiff(g.end) : null;
+  const leftTxt = left == null ? '' : left > 0 ? `${plural(left, 'day')} to go` : left === 0 ? 'Today is the day' : 'Finished';
+  const pct = total > 0 ? Math.max(0, Math.min(100, at / total * 100)) : null;
+  const old = g.asOf && g.asOf < isoLocal(0) ? ` · as of ${dateFromIso(g.asOf).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : '';
+  const progress = total > 0 && at > 0 ? `<div class="pg-days"><span><b>Day ${Math.min(at, total)}</b> of ${total}</span><span>${leftTxt}</span></div><div class="bar" role="img" aria-label="Day ${Math.min(at, total)} of ${total}"><div style="width:${pct}%"></div></div>`
+    : at != null && at < 1 ? `<div class="pg-days"><span>Starts in <b>${plural(1 - at, 'day')}</b></span></div>` : leftTxt ? `<div class="pg-days"><b>${leftTxt}</b></div>` : '';
+
+  const pr = g.projection || {}, targets = arr(pr.targets), comp = num(g.adherence?.completion), rem = g.remaining;
+  const val = (v, u) => v == null ? '—' : `${/^kj$/i.test(u || '') || Math.abs(v) < 20 ? round(v, 1) : round(v)}${u ? ' ' + esc(u) : ''}`;
+  const goals = targets.map(t => `<div class="pg-goal"><span><b>${esc(t.name || 'Target')}</b><span class="m">Forecast ${val(num(t.projected), t.unit)} · target ${val(num(t.target), t.unit)}</span></span>
+    <b style="white-space:nowrap" class="${t.reached ? 'c-gr' : t.reached === false ? 'c-am' : 'c-mu'}">${t.reached ? '✓ On target' : t.reached === false ? 'Short of target' : '—'}</b></div>`).join('');
+
+  // The forecast's last point before a race or event (its own day already includes the event), or up to a goal's date
+  const fc = g.end ? g.forecast.filter(p => p.iso <= g.end) : g.forecast;
+  const before = raceLike ? fc.filter(p => p.iso < g.end) : fc, lastWith = k => [...before].reverse().find(p => p[k] != null)?.[k] ?? null;
+  const M = { tp: ['TP', 'W', 0], hie: ['HIE', 'kJ', 1], pp: ['PP', 'W', 0] };
+  const paceRows = g.pace.filter(p => M[p.metric]).map(p => {
+    const [l, u, d] = M[p.metric], now = num(p.now), exp = num(p.predicted_now), raw = num(p.ahead_of_prediction) ?? (now != null && exp != null ? now - exp : null), diff = round(raw, d);
+    const how = diff == null ? '' : diff > 0 ? `<small class="c-gr">▲ ${diff} ahead</small>` : diff < 0 ? `<small class="c-am">▼ ${-diff} behind</small>` : '<small class="c-mu">as planned</small>';
+    const n = v => v == null ? '—' : d ? round(v, d).toFixed(d) : fx(v);
+    return `<tr><td class="pg-m">${l}<small class="c-mu">${u}</small></td><td>${n(num(p.start))}</td><td><b>${n(now)}</b>${how}</td><td>${n(exp)}</td><td>${n(lastWith(p.metric))}</td></tr>`;
+  }).join('');
+  const endLoad = lastWith('tlx');
+  const loadRows = g.load && endLoad ? [['Low', 'low', fx, 'c-low'], ['High', 'high', f1, 'c-high'], ['Peak', 'peak', f1, 'c-peak'], ['Total', 'total', fx, '']]
+    .filter(([, k]) => g.load[k] != null && endLoad[k] != null).map(([l, k, ft, c]) => `<tr><td class="pg-m ${c}">${l}</td><td><b>${ft(g.load[k])}</b></td><td>${ft(endLoad[k])}</td></tr>`).join('') : '';
+
+  box.innerHTML = `<div class="grid two"><div class="col">
+    <div class="card">${head('blue', 'i-target', 'Your program', `From Xert${old}`)}${top(progress)}${factsHtml}
+      <div class="btn-row">${pr.adapting_would_change_it ? '<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>' : ''}${g.reportUrl ? xertBtn(g.reportUrl, 'Full report in Xert') : xertBtn()}</div>
+      ${pr.adapting_would_change_it ? '<p class="sub" style="margin-top:.6rem">Your riding or availability has changed since the plan was saved, so adapting it would plan the days ahead again.</p>' : ''}</div>
+    <div class="card">${head('green', 'i-check', "How you're tracking", 'The forecast is only as fresh as your last adapt')}
+      <div class="row" style="flex-wrap:wrap"><b style="font-size:1.1rem;flex:1 1 12rem">${esc(g.headline?.text || planWords(g.headline?.key) || 'Plan status')}</b>${planPill(pr.label)}</div>
+      ${g.takeaways.length ? `<ul class="pg-take">${g.takeaways.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      ${comp != null ? `<div class="divide"><div class="row" style="margin-bottom:.45rem"><span><b>${Math.round(comp * 100)}%</b> <span class="c-mu">of the planned training done</span></span>${planPill(g.adherence.label)}</div><div class="bar" role="img" aria-label="${Math.round(comp * 100)}% of the planned training done"><div style="width:${Math.max(0, Math.min(100, comp * 100))}%"></div></div></div>` : ''}
+      ${goals ? `<div style="margin-top:1rem">${goals}</div>` : ''}
+      ${rem ? `<div class="divide sub">Still to come: <b>${[num(rem.training_days) != null ? plural(rem.training_days, 'training day') : '', normXss(rem.xss) ? `${fx(normXss(rem.xss).total)} XSS` : ''].filter(Boolean).join(', ')}</b>${normXss(rem.xss)?.low != null ? ` (${['low', 'high', 'peak'].map(k => fx(normXss(rem.xss)[k]) + k[0].toUpperCase()).join(' / ')})` : ''}</div>` : ''}</div>
+  </div><div class="col">
+    ${paceRows ? `<div class="card">${head('purple', 'i-bolt', 'Signature against the plan', 'What the plan predicted for today, and where it ends up')}
+      <table class="pd-table pg-table"><tr><td></td><td>Start</td><td>Now</td><td>Plan for today</td><td>By ${endName}</td></tr>${paceRows}</table></div>` : ''}
+    <div class="card">${head('orange', 'i-trend', 'Forecast', g.end ? `Your plan up to ${endName}` : 'Your plan ahead')}
+      <div class="mini-chart"><span class="mc-t">Training load</span><div id="pg-tl"></div></div><div class="mini-chart"><span class="mc-t">Threshold power</span><div id="pg-tp"></div></div>
+      ${loadRows ? `<table class="pd-table pg-table"><tr><td>Training load</td><td>Now</td><td>By ${endName}</td></tr>${loadRows}</table>` : ''}</div>
+  </div></div>`;
+
+  const now = Date.now(), t0 = g.start ? Math.min(dateFromIso(g.start).getTime(), now) : now - 42 * 864e5;
+  const done = (m.history || []).filter(p => p.t >= t0 && p.t <= now), lastDone = done[done.length - 1];
+  const ahead = fc.filter(p => p.iso >= isoLocal(0) && (!lastDone || p.t > lastDone.t));
+  const t1 = Math.max(now, g.end ? dateFromIso(g.end).getTime() + 864e5 : 0, ahead[ahead.length - 1]?.t || 0);
+  for (const [k, l, u] of [['tl', 'Training load', ''], ['tp', 'Threshold power', ' W']]) {
+    const pts = done.map(p => ({ t: p.t, name: p.name, a: p[k] })).concat(ahead.map(p => ({ t: p.t, name: p.name, f: p[k] })));
+    const join = pts.filter(p => p.a != null).pop(); if (join) join.f = join.a; // the dashed line carries on from the last ride
+    lineChart($('pg-' + k), { points: pts, height: 130, xDomain: [t0, t1], vline: { t: now, label: 'Today' }, aria: `${l}: done so far and forecast to ${endName}`,
+      series: [{ key: 'a', label: 'Done', color: SERIES[k] }, { key: 'f', label: 'Forecast', color: SERIES[k], dash: true }],
+      tip: p => `<b>${new Date(p.t).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}</b><br>${esc(p.name)}<br>${p.a != null ? 'Done' : 'Forecast'} <b>${fx(p.a ?? p.f)}${u}</b>` });
+  }
+}
 
 /* =====================================================================
    RIDE DETAILS
@@ -3051,11 +3206,41 @@ function demoHistory(pastActs) {
   }
   // Line the synthetic history up with the demo rider's current signature
   const last = pts[pts.length - 1].signature, goal = { tp: 278, hie: 23.4, pp: 1120 };
+  const loadGap = 94 - pts[pts.length - 1].training_load.total; // and its loads with the current training load; form stays as it was
   for (const p of pts) {
+    p.training_load.total += loadGap; p.recovery_load.total += loadGap;
     p.signature.tp += goal.tp - last.tp; p.signature.pp += goal.pp - last.pp;
     p.signature.hie = +(p.signature.hie + goal.hie - last.hie).toFixed(1); p.signature.ltp = Math.round(p.signature.tp * 0.79);
   }
   return { from: isoLocal(-365), to: isoLocal(0), points: pts };
+}
+
+// A race plan six weeks in, with its forecast, for the Program tab
+function demoPlan(history) {
+  const START = -42, END = 68, points = [], sig = { tp: 278, hie: 23.4, pp: 1120 };
+  let l = 78, h = 12, p = 4;
+  for (let o = 0; o <= END; o++) {
+    const w = dateFromIso(isoLocal(o)).getDay(), taper = o > END - 12, race = o === END;
+    const x = race ? [260, 24, 5] : w === 1 || w === 5 ? null : (w === 6 ? [150, 26, 9] : w % 2 ? [105, 6, 2] : [95, 27, 9]).map(v => v * (taper ? 0.55 : 1 + o / 400));
+    const [a, b, c] = x || [0, 0, 0];
+    l += (a - l) / 42; h += (b - h) / 30; p += (c - p) / 30;
+    if (!x) continue;
+    const f = Math.min(1, o / (END - 12));
+    points.push({ date: `${isoLocal(o)}T07:00:00`, path: `demo-plan${o}`, name: race ? 'Alpine Classic' : 'Planned workout', activity_type: 'Cycling', planned: true, breakthrough: false,
+      signature: { ftp: Math.round(sig.tp + 10 * f), hie: +(sig.hie + 1.8 * f).toFixed(1), pp: Math.round(sig.pp + 24 * f), ltp: Math.round((sig.tp + 10 * f) * 0.79) },
+      training_load: { total: +(l + h + p).toFixed(1), low: +l.toFixed(1), high: +h.toFixed(1), peak: +p.toFixed(1) } });
+  }
+  return { history, planned: { from: isoLocal(0), to: isoLocal(365), points }, plan: {
+    available: true, as_of: isoLocal(0),
+    program: { type: 'race', name: 'Alpine Classic', target_date: isoLocal(END), forecast_ai: true, source: 'forecast_ai', imported_by: null, upcoming_plan: null,
+      target: { focus: 'Breakaway Specialist', specificity: 'Mixed', target_xss: 289, race: { rider_weight: 72.5, target_weight: 71 } } },
+    plan: { type: 'race', goal: 'Alpine Classic', target_date: isoLocal(END), start_date: isoLocal(START), day: 1 - START, total_days: END - START + 1, started: true },
+    headline: { key: 'STATUS_ON_TRACK', text: 'Your plan is on track for race day.' },
+    takeaways: [{ key: 'RESULT', text: 'The plan as last saved reaches its targets.' }, { key: 'CONSISTENCY', text: "You've done most of the training so far. One missed session is behind the gap." }],
+    projection: { label: 'ON_TRACK', adapting_would_change_it: false, targets: [{ name: 'Threshold power', unit: 'W', target: 286, projected: 288, reached: true }, { name: 'High intensity energy', unit: 'kJ', target: 25, projected: 25.2, reached: true }] },
+    adherence: { completion: 0.93, label: 'ON_PACE' },
+    pace: [{ metric: 'tp', start: 273, now: 278, predicted_now: 277, ahead_of_prediction: 1 }, { metric: 'hie', start: 22.6, now: 23.4, predicted_now: 23.7, ahead_of_prediction: -0.3 }, { metric: 'pp', start: 1098, now: 1120, predicted_now: 1120, ahead_of_prediction: 0 }],
+    remaining: { days: END, training_days: points.length, xss: { total: 6890, low: 5480, high: 1060, peak: 350 } }, report_url: null } };
 }
 
 // A made-up loop east of Melbourne so the demo shows a map; indoor-looking names get none
@@ -3132,7 +3317,7 @@ function registerSW(onUpdate = showUpdateBar) {
   fillSettings(); registerSW(); applyThemeUi();
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
   new ResizeObserver(foldDesc).observe($('woDesc')); // width changes, and the tab becoming visible
-  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => state.model && state.tab === 'signature' && renderTrends(state.model), 200); });
+  let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!state.model) return; if (state.tab === 'signature') renderTrends(state.model); if (state.tab === 'program') renderProgram(state.model); }, 200); });
   await handleRedirect();
   history.replaceState({ tab: state.tab || 'home' }, '');
   const token = LS.get('token'), cache = LS.get('cache');
