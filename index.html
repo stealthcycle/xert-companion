@@ -850,7 +850,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 60 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 61 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -863,7 +863,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 60; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 61; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1015,6 +1015,7 @@ async function api(label, path, { optional = false } = {}) {
       if (res.status === 429) throw new Error(`Rate limited by Xert, retry in ${res.headers.get('Retry-After') || 'a minute'}s`);
       // "Nothing here" is not a failure: Xert answers 404 / 204 when there's no workout, target or ride for the day (e.g. a rest day)
       if (optional && (res.status === 404 || res.status === 204)) { rec.note = 'No data for this request (normal on a rest day or for a missing item)'; return null; }
+      if (noWorkoutBehind(res.status, rec.body)) { rec.note = 'No set workout behind this session (normal for gym and other sessions without a duration)'; return { reference: {} }; } // an empty reference: no workout to look up
       if (!res.ok) {
         const msg = (rec.body && (rec.body.message || rec.body.error)) || `HTTP ${res.status}`;
         throw Object.assign(new Error(msg), { status: res.status, code: rec.body?.error });
@@ -1149,7 +1150,7 @@ function buildModel(raw) {
   // No workout of the day: fall back to what Xert assigned on today's calendar (e.g. an XMB Endurance Ride)
   let todayWo = wotd;
   if (!todayWo) {
-    const p = calendar?.find(d => d.date === isoLocal(0))?.planned?.[0];
+    const p = mainPlanned(calendar?.find(d => d.date === isoLocal(0))?.planned);
     if (p) todayWo = { path: p.path, altPath: null, noWorkout: p.noWorkout, name: p.name, description: p.notes || '', type: null, durationSec: p.durationSec, xss: p.xss, difficulty: null, focus: null, kind: 'assigned', rating: null, assigned: true };
   }
 
@@ -1611,8 +1612,9 @@ function renderWorkout(m) {
     }
     $('woBadge').innerHTML = '';
   } else if (rest) {
+    const offBike = wo.assigned && !(wo.xss?.total > 0); // e.g. a gym session: planned, but not a ride to suggest
     $('woTitle').textContent = 'Rest day';
-    $('woDesc').textContent = m.xss.completed?.total > 0 ? `No XSS target today, and you've already ridden ${fx(m.xss.completed.total)} XSS.` : `No XSS target today. If you feel like riding, ${wo.name} is an option.`;
+    $('woDesc').textContent = m.xss.completed?.total > 0 ? `No XSS target today, and you've already ridden ${fx(m.xss.completed.total)} XSS.` : offBike ? `No XSS target today. Planned: ${wo.name}.` : `No XSS target today. If you feel like riding, ${wo.name} is an option.`;
     $('woBadge').textContent = '';
   } else {
     $('woTitle').textContent = wo.name;
@@ -1632,7 +1634,7 @@ function renderWorkout(m) {
   $('woPeak').textContent = xss ? `${f1(xss.peak)} Peak` : '';
   renderWoWeather();
   renderChart(detail, effectiveSig(), wo);
-  if (rest && wo) $('chartLabel').textContent = `Optional: ${wo.name}`;
+  if (rest && wo) $('chartLabel').textContent = `${wo.assigned && !(wo.xss?.total > 0) ? 'Planned' : 'Optional'}: ${wo.name}`;
 
   const btn = $('markBtn');
   if (state.mode === 'demo' && isWotd && wo) {
@@ -1740,7 +1742,7 @@ function renderChart(detail, sig, wo) {
       box.innerHTML = bucketsHtml(target, state.selected ? null : state.model?.xss?.completed, sig);
       return;
     }
-    box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : wo.path && state.loadingDetail === wo.path ? 'Loading intervals…' : state.mode === 'live' ? 'Interval detail not available for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
+    box.innerHTML = `<div class="empty">${wo ? (isXmb(wo) ? 'No fixed intervals. Ride to the XSS target at your own pace.' : wo.path && state.loadingDetail === wo.path ? 'Loading intervals…' : state.mode === 'live' ? wo.xss?.total > 0 ? 'Interval detail not available for this session.' : 'No set intervals for this session.' : 'No interval data.') : daily?.total > 0 ? 'No set intervals. Ride to the XSS target.' : 'Nothing scheduled.'}</div>`;
     return;
   }
   const k = wattScale();

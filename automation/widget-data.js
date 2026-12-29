@@ -40,7 +40,7 @@ function buildSummary({ user, status, today, targets, calendar, history }) {
     if (m) { workout.durationSec ??= num(m.duration ?? m.duration_s); workout.xss ??= normXss(m.xss)?.total ?? null; }
   }
   if (!workout) { // no workout of the day: what Xert assigned on today's calendar
-    const p = core.readCalendar(calendar)?.find(d => d.date === isoLocal(0))?.planned?.[0];
+    const p = core.mainPlanned(core.readCalendar(calendar)?.find(d => d.date === isoLocal(0))?.planned);
     if (p) workout = { name: p.name, durationSec: p.durationSec, xss: p.xss?.total ?? null };
   }
 

@@ -1,7 +1,7 @@
 /* Xert Companion shared core: pure helpers used by the web app (index.html) and by the
    scheduled intervals.icu job (automation/send-to-icu.js). No DOM, no storage. */
 'use strict';
-const CORE_BUILD = 60; // keep equal to BUILD in index.html and sw.js
+const CORE_BUILD = 61; // keep equal to BUILD in index.html and sw.js
 const num = v => (v == null || v === '' || isNaN(+v)) ? null : +v;
 
 const round = (v, d = 0) => v == null ? null : Math.round(v * 10 ** d) / 10 ** d;
@@ -113,6 +113,13 @@ async function fetchPlannedWorkout(get, path, { sets = true } = {}) {
   const planned_duration = num(ref?.duration);
   return w || planned_duration ? { ...w, planned_duration } : null;
 }
+
+// Xert's answer when a planned session has no duration or difficulty (e.g. a gym session): HTTP 400 to alternatives_to.
+// It means there is no workout behind it, not that the call failed.
+const noWorkoutBehind = (status, body) => status === 400 && body?.error === 'invalid_request' && /no duration or difficulty/i.test(body.message || '');
+
+// The session to show for a day: a ride with an XSS target before one without (gym, note)
+const mainPlanned = planned => arr(planned).find(p => p.xss?.total > 0) || arr(planned)[0] || null;
 
 // Breakthrough flag as Xert may send it: boolean, number, medal string, or an object such as
 // {occurred, medal, near}. Returns 'bt', 'near' or null. Unknown shapes count as no breakthrough.
@@ -316,4 +323,4 @@ function buildIcuEvents(items, workoutDetails, sig, time = '07:00') {
   });
 }
 
-if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, shownLeft, xssMet, dayMet, f1, readSignature, readWorkoutSegments, fetchPlannedWorkout, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
+if (typeof module !== 'undefined') module.exports = { icuSync, icuCleanFrom, ICU_MIN_XSS, isRestItem, num, round, arr, fx, isoLocal, localDay, dateFromIso, dayDiff, normXss, shownLeft, xssMet, dayMet, f1, readSignature, readWorkoutSegments, fetchPlannedWorkout, noWorkoutBehind, mainPlanned, readCalendarItem, readCalendar, mergeCalendars, isXmb, icuPlanItems, buildIcuEvents };
