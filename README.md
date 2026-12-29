@@ -1,10 +1,11 @@
 # Xert Companion
 
-A personal, mobile-first training dashboard backed by Xert's official API (v2). Four tabs along the bottom:
+A personal, mobile-first training dashboard backed by Xert's official API (v2). Five tabs along the bottom:
 
 - **Home:** freshness and star rating, focus target, XSS done and remaining (Low / High / Peak), XFAI's reason for today's target, your fitness signature (TP, HIE, PP, LTP, estimated 20-minute power), and the recommended session with its interval profile and alternatives (tap to preview).
 - **Calendar:** a scrolling feed of the past 14 days, today and the next 21 days. Past days show what you rode with actual XSS and breakthroughs, today shows done and remaining, and future days show planned workouts with forecast XSS. "Load" puts a planned workout on Home with its interval chart.
 - **Availability:** **Mark unavailable** on today or any day ahead in the calendar saves that single day to Xert, never the weekly pattern. **Undo** or **Make available** puts back how the day was set. Your plan doesn't move by itself: **Preview new forecast** opens Adapt, which plans around the day once you apply it.
+- **Program:** the Goal, Event or Race plan you follow in Xert: day count and days to go, Xert's verdict on whether it's on track, how much of the planned training you've done, your signature against what the plan predicted for today, and training load and TP forecast up to the target day. On an adaptive program (no plan) it says which one, and before a plan starts it counts down to it.
 - **Fitness:** trend charts of TP, HIE and PP over 7, 30 or 90 days, 6 months or a year with breakthroughs marked, training and recovery load with form, a breakthrough list, and a local what-if signature editor with estimated max power. What-if changes stay on the device and are never sent to Xert.
 - **Ride details:** tap **Details** on any completed ride in the calendar, or a breakthrough, to see its summary, XSS split, power and MPA chart, and the signature change it caused, plus a route map for outdoor rides. Xert only keeps GPS for rides recorded with its EBC app or sent by Hammerhead, so for other rides the app finds the same ride in intervals.icu (using the API key saved under **Send to intervals.icu**) and draws its GPS track. Rides that reached intervals.icu from Strava have no GPS there, because Strava doesn't allow intervals.icu to share it. Map images come from OpenStreetMap (no key needed).
 - **Weather:** the daily forecast from [Open-Meteo](https://open-meteo.com/) (free, no key) on today and the planned days, up to 16 days ahead. Search for your town or use your device's location under **Sync → Weather**. The location is rounded to about 1 km, kept on the device and sent only to Open-Meteo; no weather request is made until you set one. The forecast refreshes when it is more than an hour old.
@@ -19,13 +20,14 @@ It is one static page with no build step, no server code and no third-party scri
 - **No proxy needed:** Xert allows browser calls (CORS) from `localhost` / `127.0.0.1` and from the origin of any https redirect URI you register.
 - **Scopes:** `profile training:read workouts:read activities:read calendar:read`, all read-only. Two features write to Xert, only when you tap them, and each asks for its own permission the first time: **Adapt** (`plan:write`) and **Mark unavailable** (`availability:write`).
 - **Tokens:** kept in this browser's localStorage only. Access tokens last about an hour; the app refreshes them automatically and stores the rotated refresh token. "Disconnect" revokes the token.
-- **Endpoints used per sync (about 8 calls; the personal limit is 60/min):**
+- **Endpoints used per sync (about 10 calls; the personal limit is 60/min):**
   - `GET /oauth/v2/user` (signature, freshness)
   - `GET /oauth/v2/training/status` (stars, level, freshness, loads)
   - `GET /oauth/v2/training/today?limit=5&kinds=workout` (targets + reason, workout of the day, suggestions)
   - `GET /oauth/v2/training/targets?from=today&to=today` (daily / completed / remaining XSS)
   - `GET /oauth/v2/calendar`, as two calls (-14 to +6 days and +7 to +21 days) because each call is limited to 31 days. If it fails, the app falls back to `/oauth/v2/activity` plus a 14-day `/training/targets`.
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
+  - `GET /oauth/v2/plan/progress` (the plan and how it is going) and `GET /oauth/v2/fitness/history?from=today&to=+365d&kind=planned&fields=signature,training_load` (its forecast), for the Program tab
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
   - For a planned calendar session: `GET /oauth/v2/training/suggestions?alternatives_to={planned path}&limit=1` first. The calendar gives the planned activity's path, not the workout's; `reference.workout_id` in this answer is the workout to load
   - When you open the Calendar tab, at most every 30 minutes: `GET /oauth/v2/calendar/availability?date=…` for today and each of the next 21 days, because it takes one date per call
@@ -67,6 +69,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 63:** new Program tab showing your plan and how you're tracking against it. After you adapt the plan, it asks Xert for a fresh status instead of its 10-minute copy.
 - **Build 62:** the build 61 fix for gym sessions now works with Xert's real answer, which has status 422. Build 61 only looked for 400.
 - **Build 61:** gym sessions and other planned items without a duration no longer show an error. Xert has no workout behind them, so the app now treats its "no duration or difficulty" answer as no data. They also no longer stop the automatic send to intervals.icu. Home says "Planned: Gym" on a 0 XSS day instead of offering it as a ride, and shows the ride first when a day has both.
 - **Build 60:** the Magic Buckets show High and Peak XSS you rode even when none was planned, marked "not planned", instead of "— XSS, not needed". An empty bucket with no target now says "not required". With no target to fill against, their level is drawn against the day's biggest target.
