@@ -67,6 +67,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 62:** the build 61 fix for gym sessions now works with Xert's real answer, which has status 422. Build 61 only looked for 400.
 - **Build 61:** gym sessions and other planned items without a duration no longer show an error. Xert has no workout behind them, so the app now treats its "no duration or difficulty" answer as no data. They also no longer stop the automatic send to intervals.icu. Home says "Planned: Gym" on a 0 XSS day instead of offering it as a ride, and shows the ride first when a day has both.
 - **Build 60:** the Magic Buckets show High and Peak XSS you rode even when none was planned, marked "not planned", instead of "— XSS, not needed". An empty bucket with no target now says "not required". With no target to fill against, their level is drawn against the day's biggest target.
 - **Build 59:** the day bar on Today splits what you've done into Low, High and Peak colours; what's left is a faded version of the same colours, and the green "Done" is gone.
