@@ -71,6 +71,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 65:** **Change weight on Xert** opens Xert's account settings, where the weight is, instead of the profile page.
 - **Build 64:** new Profile tab, where you can see and change your weekly availability. It takes the place of the Sync tab, whose settings moved behind the cog at the top, together with dark mode. Program and Calendar get an **Edit availability** link.
 - **Build 63:** new Program tab showing your plan and how you're tracking against it. After you adapt the plan, it asks Xert for a fresh status instead of its 10-minute copy.
 - **Build 62:** the build 61 fix for gym sessions now works with Xert's real answer, which has status 422. Build 61 only looked for 400.

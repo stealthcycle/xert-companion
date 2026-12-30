@@ -911,7 +911,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 64 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 65 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -924,7 +924,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 64; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 65; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -2441,7 +2441,7 @@ function renderProfile() {
   const u = m.user, facts = [['Name', u.name], ['Weight', u.weight && `${fmtKg(u.weight)} kg`], ['Rider type', u.type]].filter(f => f[1]);
   $('profileBody').innerHTML = `<div class="card">${head('cyan', 'i-cal', 'Weekly availability', sub)}${body}</div>
     <div class="card">${head('navy', 'i-user', 'You', 'From Xert, view only')}${facts.map(([k, v]) => `<div class="prow"><span class="c-mu">${k}</span><b>${esc(v)}</b></div>`).join('') || '<div class="empty">Tap Sync to load your details.</div>'}
-      <a class="btn btn-soft btn-block" style="margin-top:.7rem" href="https://www.xertonline.com/profile/settings" target="_blank" rel="noopener">Change weight on Xert</a></div>`;
+      <a class="btn btn-soft btn-block" style="margin-top:.7rem" href="https://www.xertonline.com/account/settings" target="_blank" rel="noopener">Change weight on Xert</a></div>`;
 }
 
 /* The edit sheet. state.wk = { d, a (the draft), usual } */
