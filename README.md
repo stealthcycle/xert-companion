@@ -29,6 +29,7 @@ It is one static page with no build step, no server code and no third-party scri
   - `GET /oauth/v2/calendar`, as two calls (-14 to +6 days and +7 to +21 days) because each call is limited to 31 days. If it fails, the app falls back to `/oauth/v2/activity` plus a 14-day `/training/targets`.
   - `GET /oauth/v2/fitness/history?from=-365d&kind=completed&fields=signature,training_load,recovery_load,form` (trends)
   - `GET /oauth/v2/plan/progress` (the plan and how it is going) and `GET /oauth/v2/fitness/history?from=today&to=+365d&kind=planned&fields=signature,training_load` (its forecast), for the Program tab
+  - After the sync, when a plan is running: `GET /oauth/v2/plan/conflicts` (days ahead that break one of the plan's limits), for the dot on **Adapt**. It takes Xert a few seconds
   - `GET /oauth/v2/workout/{path}` (interval sets for the chart)
   - For a planned calendar session: `GET /oauth/v2/training/suggestions?alternatives_to={planned path}&limit=1` first. The calendar gives the planned activity's path, not the workout's; `reference.workout_id` in this answer is the workout to load
   - When you open the Calendar tab, at most every 30 minutes: `GET /oauth/v2/calendar/availability?date=…` for today and each of the next 21 days, because it takes one date per call. The Profile tab asks for the next 7 days the same way
@@ -71,6 +72,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 66:** a red dot on the calendar's **Adapt** button when your plan may benefit from adapting, with the reasons at the top of the Adapt screen. It uses Xert's own signals (your riding or availability has changed since the plan was saved, or days ahead break one of the plan's limits), so it should closely follow the dot on Xert's site, which the API doesn't give directly.
 - **Build 65:** **Change weight on Xert** opens Xert's account settings, where the weight is, instead of the profile page.
 - **Build 64:** new Profile tab, where you can see and change your weekly availability. It takes the place of the Sync tab, whose settings moved behind the cog at the top, together with dark mode. Program and Calendar get an **Edit availability** link.
 - **Build 63:** new Program tab showing your plan and how you're tracking against it. After you adapt the plan, it asks Xert for a fresh status instead of its 10-minute copy.
