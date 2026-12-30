@@ -80,6 +80,7 @@ header.banner { background: var(--banner); color: var(--banner-ink); box-shadow:
 .banner-actions button { position: relative; height: 2.4rem; padding: 0 .95rem; border-radius: 999px; display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 700;
   color: var(--banner-ink); background: rgba(255,255,255,.65); border: 1.5px solid rgba(11,42,91,.35); white-space: nowrap; }
 .banner-actions button:hover { background: #fff; }
+.banner-actions button.on { background: #fff; border-color: var(--banner-ink); }
 .banner-actions button.primary { background: var(--banner-ink); color: #fff; border-color: var(--banner-ink); }
 .banner-actions button:disabled { opacity: .6; cursor: default; }
 .conn-dot { position: absolute; top: -2px; right: -2px; width: .7rem; height: .7rem; border-radius: 99px; background: #94A3B8; border: 2px solid var(--banner); }
@@ -281,6 +282,7 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .day.future { border-style: dashed; border-color: color-mix(in srgb, var(--cyan) 55%, var(--line)); box-shadow: inset 4px 0 0 color-mix(in srgb, var(--cyan) 70%, transparent); }
 .cal-sep { display: flex; align-items: center; gap: .6rem; font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: .2rem .1rem -.1rem; }
 .cal-sep::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.cal-sep .linkbtn { order: 1; text-transform: none; letter-spacing: 0; padding: .3rem 0; }
 .cal-sep.s-future { color: var(--cyan); }
 .cal-sep.s-future::after { background: color-mix(in srgb, var(--cyan) 35%, var(--line)); }
 .day-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .75rem; }
@@ -296,6 +298,36 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 .b-off { background: color-mix(in srgb, var(--warn) 14%, var(--card)); color: var(--warn); }
 .day-f { display: flex; align-items: center; justify-content: space-between; gap: .75rem; font-size: .82rem; color: var(--muted); }
 .day-f button { margin-left: auto; flex: none; color: var(--brand); font-weight: 600; background: none; border: 0; padding: .35rem 0; cursor: pointer; }
+/* weekly availability (Profile) */
+.wa { display: flex; flex-direction: column; }
+.wa button { display: grid; grid-template-columns: 3rem 1fr auto 1rem; gap: .5rem; align-items: center; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: .62rem 0; width: 100%; min-height: 3.1rem; }
+.wa button:first-child { border-top: 0; }
+.wa .d { font-weight: 800; } .wa .t { font-weight: 600; color: var(--ink2); } .wa .no .t { color: var(--warn); }
+.wa .t small { display: block; font-size: .8rem; color: var(--muted); font-weight: 500; }
+.wa .lv { font-size: .75rem; font-weight: 700; padding: .15rem .6rem; border-radius: 99px; background: var(--sub); border: 1px solid var(--line); color: var(--muted); }
+.wa .lv.low { color: var(--low); background: color-mix(in srgb, var(--low) 11%, var(--card)); border-color: transparent; }
+.wa .lv.high { color: var(--high-ink); background: color-mix(in srgb, var(--high) 18%, var(--card)); border-color: transparent; }
+.chev { color: var(--dim); flex: none; }
+.wf { margin-top: .95rem; } .wf .fl { display: block; font-weight: 700; font-size: .92rem; margin-bottom: .4rem; }
+.wf .hint { display: block; font-size: .82rem; color: var(--muted); margin-top: .35rem; line-height: 1.4; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: .3rem; background: var(--sub); border: 1px solid var(--line); border-radius: 99px; padding: .25rem; }
+.seg button { border: 0; background: none; border-radius: 99px; padding: .5rem .3rem; font-weight: 700; font-size: .9rem; color: var(--muted); }
+.seg button[aria-pressed=true] { background: var(--brand); color: #fff; }
+.wf-two { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; }
+.wf-box { display: flex; justify-content: space-between; align-items: center; height: 3rem; width: 100%; border: 1.5px solid var(--line); background: var(--sub); border-radius: 14px; padding: 0 .85rem; font-weight: 700; font-size: 1.05rem; }
+input.wf-box { font-family: inherit; }
+div.wf-box { padding: 0 .2rem; } div.wf-box span { white-space: nowrap; } div.wf-box button { width: 2.3rem; padding: 0; flex: none; height: 100%; border: 0; background: none; color: var(--brand); font-size: 1.35rem; font-weight: 700; }
+button.wf-box { font-size: .95rem; font-weight: 600; color: var(--muted); }
+.prow { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 0; border-top: 1px solid var(--line); } .prow b { text-align: right; overflow-wrap: anywhere; }
+.hrow + .prow { border-top: 0; padding-top: 0; }
+/* Settings: a list of sections, each opened on its own */
+.set-page { max-width: 46rem; margin: 0 auto; }
+.set-top { display: flex; align-items: center; gap: .7rem; margin-bottom: .9rem; } .set-top h2 { font-size: 1.45rem; font-weight: 700; }
+.set-top button { width: 2.6rem; height: 2.6rem; border-radius: 99px; border: 1.5px solid var(--line); background: var(--card); display: inline-flex; align-items: center; justify-content: center; }
+.set-list { padding-top: .4rem; padding-bottom: .4rem; }
+.srow { display: flex; align-items: center; gap: .75rem; width: 100%; text-align: left; border: 0; background: none; padding: .8rem 0; border-top: 1px solid var(--line); } .srow:first-child { border-top: 0; }
+.srow .x { flex: 1; } .srow b { display: block; } .srow small { color: var(--muted); font-size: .84rem; line-height: 1.35; display: block; }
+.srow .ico { width: 2.4rem; height: 2.4rem; } .srow .ico svg { width: 1.2rem; height: 1.2rem; }
 .day.future.off { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); box-shadow: inset 4px 0 0 color-mix(in srgb, var(--warn) 60%, transparent); }
 .b-bt { background: color-mix(in srgb, var(--accent) 14%, var(--card)); color: var(--accent); }
 :root { --gold: #C99A06; --gold-ink: #8A6A00; --silver: #9AA3B2; --silver-ink: #566173; --bronze: #B86B32; --bronze-ink: #8E4C1C; }
@@ -571,6 +603,9 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     <symbol id="w-snow" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 -1)"/><path d="M8 19h.01M12 21.5h.01M16 19h.01"/></symbol>
     <symbol id="w-storm" viewBox="0 0 24 24"><path d="M7 16a4 4 0 0 1-.4-8A6 6 0 0 1 18 9.2a3.5 3.5 0 0 1-.5 6.8z" transform="translate(0 -1)"/><path d="M13 13l-3 4.5h4l-3 4.5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-2.9-1.08l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.28-2.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.28l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
     <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
   </defs>
 </svg>
@@ -594,7 +629,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     <div class="banner-actions">
       <button id="connectBtn" class="primary" onclick="login()"><svg class="i sm"><use href="#i-key"/></svg><span class="lbl">Connect</span></button>
       <button id="syncBtn" onclick="syncNow()" aria-label="Sync with Xert"><svg id="syncIcon" class="i"><use href="#i-sync"/></svg><span class="lbl">Sync</span><span id="connDot" class="conn-dot"></span></button>
-      <button id="themeBtn" onclick="toggleTheme()" aria-label="Switch between light and dark mode"><svg class="i" id="themeIcon"><use href="#i-moon"/></svg><span class="lbl" id="themeLbl">Dark</span></button>
+      <button id="cogBtn" onclick="switchTab('settings')" aria-label="Settings"><svg class="i"><use href="#i-cog"/></svg><span class="lbl">Settings</span></button>
     </div>
   </header>
 
@@ -603,7 +638,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     <button id="nav-calendar" onclick="switchTab('calendar')"><svg class="i lg"><use href="#i-cal"/></svg>Calendar</button>
     <button id="nav-program" onclick="switchTab('program')"><svg class="i lg"><use href="#i-target"/></svg>Program</button>
     <button id="nav-signature" onclick="switchTab('signature')"><svg class="i lg"><use href="#i-trend"/></svg>Fitness</button>
-    <button id="nav-settings" onclick="switchTab('settings')"><svg class="i lg"><use href="#i-sliders"/></svg>Sync</button>
+    <button id="nav-profile" onclick="switchTab('profile')"><svg class="i lg"><use href="#i-user"/></svg>Profile</button>
   </nav>
 
   <div class="statusbar">
@@ -767,11 +802,21 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <!-- ============ SYNC ============ -->
+  <!-- ============ PROFILE ============ -->
+  <section id="page-profile" class="page"><div id="profileBody" class="grid two"></div></section>
+
+  <!-- ============ SETTINGS (behind the cog) ============ -->
   <section id="page-settings" class="page">
-    <div class="grid two">
-      <div class="col">
-      <div class="card">
+    <div class="set-page">
+      <div class="set-top"><button onclick="history.back()" aria-label="Back"><svg class="i"><use href="#i-back"/></svg></button><h2 id="setTitle">Settings</h2></div>
+      <div class="card set-list" data-sec="menu">
+          <button class="srow" onclick="switchTab('settings', 'connect')"><span class="ico blue"><svg><use href="#i-key"/></svg></span><span class="x"><b>Xert connection</b><small id="setConn"></small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="srow" onclick="switchTab('settings', 'weather')"><span class="ico cyan"><svg><use href="#w-part"/></svg></span><span class="x"><b>Weather</b><small id="setWx"></small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="srow" onclick="switchTab('settings', 'icu')"><span class="ico green"><svg><use href="#i-cal"/></svg></span><span class="x"><b>intervals.icu</b><small id="setIcu"></small></span><span class="chev" aria-hidden="true">›</span></button>
+          <button class="srow" id="themeBtn" role="switch" onclick="toggleTheme()"><span class="ico purple"><svg id="themeIcon"><use href="#i-moon"/></svg></span><span class="x"><b>Dark mode</b><small>Tap to switch</small></span><span class="c-mu" id="themeLbl">Off</span></button>
+          <button class="srow" onclick="switchTab('settings', 'diag')"><span class="ico navy"><svg><use href="#i-code"/></svg></span><span class="x"><b>Sync diagnostics</b><small id="setDiag">What Xert answered to each call</small></span><span class="chev" aria-hidden="true">›</span></button>
+      </div>
+      <div class="card" data-sec="connect">
         <div class="hrow">
           <div class="ico blue"><svg><use href="#i-key"/></svg></div>
           <div><h2>Connect to Xert</h2><p>PKCE sign-in, read-only, no secret stored</p></div>
@@ -807,7 +852,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <p class="sub" style="margin-top:.5rem"><b>Your data:</b> the Xert sign-in token and your last sync are kept in this browser only (so the app opens offline) and are re-fetched from Xert when you sync. Nothing goes to any server except Xert, intervals.icu when your plan is sent (by you or after a sync, if your key is saved) or you open a ride's map, OpenStreetMap for the map images, and Open-Meteo for the weather if you set a location. Disconnect revokes the token and deletes the saved sync.</p>
       </div>
 
-      <div class="card" id="wxCard">
+      <div class="card" id="wxCard" data-sec="weather">
         <div class="hrow">
           <div class="ico cyan"><svg><use href="#w-part"/></svg></div>
           <div><h2>Weather</h2><p>Daily forecast for your planned days</p></div>
@@ -825,7 +870,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         <p class="sub" style="margin-top:.9rem">Your location is saved on this device, rounded to about 1 km, and sent only to <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, which supplies the forecast (up to 16 days, CC BY 4.0).</p>
       </div>
 
-      <div class="card" id="icuCard">
+      <div class="card" id="icuCard" data-sec="icu">
         <div class="hrow">
           <div class="ico green"><svg><use href="#i-cal"/></svg></div>
           <div><h2>Send to intervals.icu</h2><p>Copy your planned Xert workouts to your intervals.icu calendar</p></div>
@@ -852,9 +897,8 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
         </details>
         <p id="icuInfo" class="sub" style="margin-top:.9rem">Workouts with intervals are sent as power steps in watts; free rides such as XMB go as a note with the XSS target. Sending again updates them instead of making copies.</p>
       </div>
-      </div>
 
-      <div class="card">
+      <div class="card" data-sec="diag">
         <div class="hrow">
           <div class="ico navy"><svg><use href="#i-code"/></svg></div>
           <div><h2>Sync diagnostics</h2><p>Raw JSON from each Xert API call</p></div>
@@ -867,7 +911,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 63 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 64 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -880,12 +924,12 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 63; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 64; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
    ===================================================================== */
-// No client ID is built in: each person pastes the xa_ ID of their own Xert "My App" in Sync.
+// No client ID is built in: each person pastes the xa_ ID of their own Xert "My App" in Settings.
 // A hosted copy can set one here so friends can just tap Connect (it isn't a secret: sign-in uses PKCE).
 const DEFAULT_CLIENT_ID = '';
 const DEFAULTS = {
@@ -984,6 +1028,7 @@ async function handleRedirect() {
   }
   try {
     await tokenRequest({ grant_type: 'authorization_code', code: p.get('code'), redirect_uri: saved.redirect, code_verifier: saved.verifier });
+    if (!granting) LS.del('week'); // it may be another account
     LS.set('mode', 'live');
     toast('Connected to Xert.');
   } catch (e) { toast(`Token exchange failed: ${e.message}`, true); }
@@ -1011,7 +1056,7 @@ function disconnect() {
     fetch(`${c.apiBase}/oauth/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: new URLSearchParams({ token: t.refresh_token || t.access_token, client_id: c.clientId }) }).catch(() => {});
   }
-  LS.del('token'); LS.del('cache'); LS.del('avail'); LS.del('icuSent'); LS.del('icuWorkouts'); LS.set('mode', 'demo');
+  LS.del('token'); LS.del('cache'); LS.del('avail'); LS.del('week'); LS.del('icuSent'); LS.del('icuWorkouts'); LS.set('mode', 'demo');
   state.diag = {}; state.syncError = null; loadDemo(); toast('Disconnected. Showing demo data.');
 }
 
@@ -1186,7 +1231,7 @@ function buildModel(raw) {
       freshnessFeedback: status.freshness_feedback || targets?.freshnessFeedback || null,
     },
     signature: readSignature(user, info, status),
-    user: { name: user.name || user.username || null, weight: num(user.weight) },
+    user: { name: user.name || user.username || null, weight: num(user.weight), type: user.athlete_type || null },
     focus: { name: reason.focus || user.athlete_type || null, difficulty: num(reason.difficulty), phase: reason.phase || null, summary: reason.summary || null, intensity: reason.intensity || null },
     targetLabel: targetLabel(daily, reason),
     xss: { daily, completed, remaining: shownLeft(remaining) },
@@ -1204,7 +1249,7 @@ function buildModel(raw) {
 const CAL_PAST = 14, CAL_FUTURE = 21;
 const state = {
   mode: 'demo', model: null, raw: {}, diag: {}, diagSel: null, syncError: null,
-  tab: 'home',
+  tab: 'home', sec: null,  // sec: the open section of Settings
   selected: null,          // null = workout of the day, else { path, ref }
 
   demoDone: false, syncing: false, showPast: false,
@@ -1262,14 +1307,14 @@ async function syncLive() {
     const failed = Object.values(state.diag).filter(d => d.error).length;
     state.syncError = failed ? { partial: true, msg: `${failed} call${failed > 1 ? 's' : ''} failed` } : null;
     planComplete = !!(calA && calB);
-    toast(failed ? `Synced. ${failed} call${failed > 1 ? 's' : ''} failed, see Sync tab.` : 'Synced with Xert.', failed > 0);
+    toast(failed ? `Synced. ${failed} call${failed > 1 ? 's' : ''} failed, see Settings.` : 'Synced with Xert.', failed > 0);
   } catch (e) {
     toast(`Sync failed: ${e.message}`, true);
     const expired = /expired|Not connected|invalid_grant/i.test(e.message);
     state.syncError = { msg: expired ? 'Your Xert sign-in has expired' : /Rate limited/.test(e.message) ? e.message : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert" : e.message, expired };
     if (expired) LS.del('token');
   } finally {
-    state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability();
+    state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability(); loadWeek();
     if (planComplete) autoSendToIcu();
   }
 }
@@ -1530,7 +1575,7 @@ const fmtKg = w => w == null ? '—' : String(round(w, 1));
    ===================================================================== */
 function render() {
   const m = state.model; if (!m) return;
-  renderChrome(); renderHome(m); renderCalendar(m); renderSignaturePage(m); renderTrends(m); renderProgram(m); renderSettings(); renderDiag();
+  renderChrome(); renderHome(m); renderCalendar(m); renderSignaturePage(m); renderTrends(m); renderProgram(m); renderProfile(); renderSettings(); renderDiag();
 }
 
 function renderChrome() {
@@ -1548,11 +1593,11 @@ function renderChrome() {
   if (se && !state.syncing) {
     const shown = state.mode === 'live' ? `showing last sync${at ? ` (${new Date(at).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' })})` : ''}` : 'showing demo data';
     $('statusText').innerHTML = se.partial
-      ? `<span class="demo">● Synced with gaps</span> · ${esc(se.msg)}, see Sync diagnostics`
+      ? `<span class="demo">● Synced with gaps</span> · ${esc(se.msg)}, see Settings`
       : `<span class="off">● Sync failed</span> · ${esc(se.msg)} · ${shown}`;
     $('statusText').setAttribute('role', 'alert');
     $('statusAction').textContent = se.partial ? 'Details' : se.expired ? 'Reconnect' : 'Retry';
-    $('statusAction').onclick = se.partial || se.expired ? () => switchTab('settings') : syncNow;
+    $('statusAction').onclick = se.partial || se.expired ? () => switchTab('settings', se.partial ? 'diag' : 'connect') : syncNow;
     return;
   }
   $('statusText').removeAttribute('role');
@@ -1563,7 +1608,7 @@ function renderChrome() {
   } else {
     $('statusText').innerHTML = `<span class="demo">● Demo data</span> · ${connected ? 'connected, tap Sync' : 'not connected'}`;
     $('statusAction').textContent = connected ? 'Sync' : 'Connect';
-    $('statusAction').onclick = connected ? syncNow : () => switchTab('settings');
+    $('statusAction').onclick = connected ? syncNow : () => switchTab('settings', 'connect');
   }
 }
 
@@ -1937,7 +1982,7 @@ function renderWoWeather() {
   const s = state.selected, iso = s?.source === 'calendar' && s.ref?.date ? localDay(s.ref.date) : isoLocal(0);
   $('woWx').innerHTML = weatherHtml(iso);
 }
-function openWeather() { switchTab('settings'); requestAnimationFrame(() => requestAnimationFrame(() => $('wxCard').scrollIntoView({ block: 'center' }))); }
+function openWeather() { switchTab('settings', 'weather'); }
 function renderWxCard() {
   const p = LS.get('place');
   $('wxOff').classList.toggle('hidden', !p);
@@ -1982,7 +2027,7 @@ function xrow(label, x, cls = '', ft = fx) {
 function renderCalendar(m) {
   const feed = $('calFeed');
   if (!m.calendar?.length) {
-    $('calSummary').innerHTML = `<span class="c-mu" style="grid-column:1/-1">Calendar not available${state.mode === 'live' ? '. Check the Sync tab for the calendar call.' : '.'}</span>`;
+    $('calSummary').innerHTML = `<span class="c-mu" style="grid-column:1/-1">Calendar not available${state.mode === 'live' ? '. Settings → Sync diagnostics shows what Xert answered.' : '.'}</span>`;
     feed.innerHTML = ''; return;
   }
   const days = m.calendar.slice().sort((a, b) => a.date.localeCompare(b.date));
@@ -2058,10 +2103,10 @@ function renderCalendar(m) {
   const pastRides = pastDays.reduce((a, d) => a + d.completed.length, 0);
   // Every size: the whole range in one list, opened at today; scroll up for earlier rides
   const todayDays = restDays.filter(d => dayDiff(d.date) === 0), futureDays = restDays.filter(d => dayDiff(d.date) > 0);
-  const sep = (cls, txt) => `<div class="cal-sep ${cls}"><span>${txt}</span></div>`;
+  const sep = (cls, txt, link = '') => `<div class="cal-sep ${cls}"><span>${txt}</span>${link}</div>`;
   feed.innerHTML = (pastDays.length ? sep('s-past', `Earlier · ${pastRides} ride${pastRides === 1 ? '' : 's'} in ${pastDays.length} days`) + pastDays.map(dayHtml).join('') : '')
     + todayDays.map(dayHtml).join('')
-    + (futureDays.length ? sep('s-future', 'Coming up') + `<p class="wx-src">${weatherSource()}</p>` + futureDays.map(dayHtml).join('') : '');
+    + (futureDays.length ? sep('s-future', 'Coming up', '<button class="linkbtn" onclick="switchTab(\'profile\')">Edit availability</button>') + `<p class="wx-src">${weatherSource()}</p>` + futureDays.map(dayHtml).join('') : '');
   feed.querySelectorAll('button.detail-btn').forEach(b => b.onclick = () => {
     const it = state.calItems[+b.dataset.ri];
     openRide({ path: it.path, name: it.name, iso: b.dataset.iso, xss: it.xss, durationSec: it.durationSec, breakthrough: it.breakthrough, nearBreakthrough: it.nearBreakthrough, medal: it.medal });
@@ -2186,7 +2231,7 @@ function adaptSummaryHtml(r) {
 }
 async function openAdapt() {
   if (state.mode === 'demo' || !LS.get('token')) {
-    adaptShell(`<p class="sub" style="margin-top:.6rem">Adapt re-plans your Goal or Event forecast from today, like the Adapt button on Xert's calendar. Connect your Xert account to use it.</p><div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet();switchTab('settings')">Connect</button></div>`);
+    adaptShell(`<p class="sub" style="margin-top:.6rem">Adapt re-plans your Goal or Event forecast from today, like the Adapt button on Xert's calendar. Connect your Xert account to use it.</p><div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet();switchTab('settings','connect')">Connect</button></div>`);
     return;
   }
   if (takeDenied(ADAPT_SCOPE)) {
@@ -2242,7 +2287,7 @@ function adaptError(e) {
 
 /* ---------- Training availability (GET / POST /oauth/v2/calendar/availability, scopes calendar:read / availability:write) ----------
    Xert answers one date at a time: { date, own, availability, weekday_availability }. A day follows its weekday's setting
-   unless it has its own. The app only ever changes a single day (scope=day), never the weekly pattern.
+   unless it has its own. This part changes single days (scope=day); the weekly pattern is below.
    Kept on the device as { at, days: { [date]: { at, day, prev } } }; prev is the day as it was before the app marked it unavailable. */
 const AVAIL_SCOPE = 'availability:write', AVAIL_PATH = '/oauth/v2/calendar/availability', AVAIL_MAX_AGE = 30 * 60_000;
 const availStore = () => LS.get('avail') || { at: 0, days: {} };
@@ -2273,6 +2318,7 @@ async function loadAvailability() { // which of the days ahead are marked unavai
   }
   const complete = dates.every(d => got[d]);
   LS.set('avail', { at: complete ? started : 0, from: isoLocal(0), days });
+  if (complete) putWeek(dates.slice(0, 7).map(d => got[d]), started);
   if (state.model) renderCalendar(state.model);
   renderDiag();
 }
@@ -2289,7 +2335,7 @@ async function setAvailable(date, on, { undo = null } = {}) {
   const buttons = (...b) => `<div class="adapt-actions">${b.join('')}</div>`; // Close is at the top of the sheet
   const grant = `grantScope('${AVAIL_SCOPE}','avail:${date}:${on ? 1 : 0}')`, retry = `setAvailable('${date}',${on})`;
   if (state.mode === 'demo' || !LS.get('token')) {
-    availShell(date, p('Connect your Xert account to mark days as unavailable.') + buttons(`<button class="btn btn-primary" onclick="closeSheet();switchTab('settings')">Connect</button>`)); return;
+    availShell(date, p('Connect your Xert account to mark days as unavailable.') + buttons(`<button class="btn btn-primary" onclick="closeSheet();switchTab('settings','connect')">Connect</button>`)); return;
   }
   if (takeDenied(AVAIL_SCOPE)) {
     availShell(date, p("Xert refused the extra permission, so nothing was changed. Your connection still works as before.")
@@ -2330,6 +2376,168 @@ async function setAvailable(date, on, { undo = null } = {}) {
       + buttons(undo ? '' : `<button class="btn btn-primary" onclick="${retry}">Try again</button>`));
   } finally { state.availSaving = false; }
   renderDiag();
+}
+
+/* ---------- Weekly availability (same endpoint, scope=weekday) ----------
+   Xert keeps one setting per weekday, given with any day's answer as weekday_availability: { available, time, duration (min), progressive,
+   intensity }, where an empty time or duration means Xert chooses. `usual` is what that choice usually comes to.
+   Kept on the device as { at, days: [7 of { a, usual }] }, index 0 = Sunday like Date.getDay(). */
+const WK_INT = { low: 'Low', either: 'Either', high: 'High' }, WK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const WK_DUR = { min: 15, max: 720, step: 15 };
+const wkName = (d, style = 'long') => new Date(2026, 1, 1 + d).toLocaleDateString(undefined, { weekday: style }); // 1 Feb 2026 is a Sunday
+const wkDur = min => { const h = Math.floor(min / 60), m = Math.round(min % 60); return h ? `${h}h${m ? ` ${m}m` : ''}` : `${m}m`; };
+const wkTime = t => /^\d{1,2}:\d{2}/.test(t || '') ? t.slice(0, 5).padStart(5, '0') : null;
+function readWeekday(a) {
+  if (!a || typeof a.available !== 'boolean') return null;
+  return { available: a.available, time: wkTime(a.time), duration: num(a.duration) || null, progressive: a.progressive !== false, intensity: WK_INT[a.intensity] ? a.intensity : 'either' };
+}
+function wkUsual(u) { return { time: wkTime(u?.time), duration: num(u?.duration) || null }; }
+function putWeek(answers, at) { // seven days in a row
+  const days = [];
+  for (const r of answers) { const a = readWeekday(r?.weekday_availability); if (a) days[dateFromIso(r.date).getDay()] = { a, usual: wkUsual(r.usual) }; }
+  if (WK_ORDER.some(d => !days[d])) return false;
+  const have = LS.get('week');
+  if (!(have?.saved >= at)) LS.set('week', { at, days }); // a change saved here while loading wins
+  state.weekError = null; renderProfile();
+  return true;
+}
+const DEMO_WEEK = (() => {
+  const w = (available, time, duration, intensity, progressive = true, usual = {}) => ({ a: { available, time, duration, intensity, progressive }, usual });
+  return [w(true, null, null, 'either', true, { time: '08:00', duration: 90 }), w(false, null, null, 'either'), w(true, '06:00', 75, 'high', false), w(true, '06:00', 60, 'low'), w(true, '06:00', 75, 'high', false), w(false, null, null, 'either'), w(true, '07:00', 180, 'either')];
+})();
+const weekDays = () => state.mode === 'demo' ? DEMO_WEEK : LS.get('week')?.days || null;
+async function loadWeek(force = false) { // one call per weekday, so only for the Profile tab
+  if (state.weekLoading || state.syncing || state.tab !== 'profile' || state.mode !== 'live' || !LS.get('token') || !navigator.onLine) return;
+  const started = Date.now();
+  if (!force && started - (LS.get('week')?.at || 0) < AVAIL_MAX_AGE) return;
+  state.weekLoading = true; state.weekError = null; renderProfile();
+  try {
+    const got = await Promise.all(Array.from({ length: 7 }, (_, i) => api('availability', `${AVAIL_PATH}?date=${isoLocal(i)}`)));
+    if (LS.get('token') && !putWeek(got, started)) throw new Error("Xert's answer had no weekly availability.");
+  } catch (e) { state.weekError = e.message; }
+  finally { state.weekLoading = false; }
+  renderProfile(); renderDiag();
+}
+
+function renderProfile() {
+  const m = state.model; if (!m || state.tab !== 'profile') return;
+  const head = (color, icon, title, sub) => `<div class="hrow"><div class="ico ${color}"><svg><use href="#${icon}"/></svg></div><div><h2>${title}</h2><p>${sub}</p></div></div>`;
+  const days = weekDays();
+  let sub = 'The days and times you can train', body;
+  if (days) {
+    const on = days.filter(d => d.a.available), min = on.map(d => d.a.duration ?? d.usual.duration);
+    sub = `${plural(on.length, 'day')}${on.length && min.every(Boolean) ? `, about ${wkDur(min.reduce((x, y) => x + y, 0))} a week` : ' a week'}`;
+    body = `<div class="wa">${WK_ORDER.map(d => {
+      const { a, usual } = days[d], len = a.progressive ? 'Flexible length' : 'Fixed length';
+      const est = [usual.time, usual.duration && wkDur(usual.duration)].filter(Boolean).join(', ');
+      const main = !a.available ? 'Not available' : !a.time && !a.duration ? 'Xert chooses' : [a.time || 'Any time', a.duration ? wkDur(a.duration) : 'Xert chooses length'].join(' · ');
+      const small = !a.available ? '' : !a.time && !a.duration ? (est ? `Usually ${est}` : '') : a.duration ? len : '';
+      return `<button class="${a.available ? '' : 'no'}" onclick="editWeekday(${d})"><span class="d">${esc(wkName(d, 'short'))}</span><span class="t">${esc(main)}${small ? `<small>${esc(small)}</small>` : ''}</span>${a.available ? `<span class="lv ${a.intensity}">${WK_INT[a.intensity]}</span>` : '<span></span>'}<span class="chev" aria-hidden="true">›</span></button>`;
+    }).join('')}</div>${state.weekError ? `<p class="sub" style="margin-top:.6rem">Couldn't refresh this from Xert: ${esc(state.weekError)}</p>` : ''}`;
+  } else {
+    body = state.weekError ? `<div class="empty">Couldn't load your availability: ${esc(state.weekError)}<br><button class="btn btn-soft" style="margin-top:.8rem" onclick="loadWeek(true)">Try again</button></div>`
+      : `<div class="empty">${!navigator.onLine ? 'You are offline. Your availability loads when you are back online.' : 'Loading from Xert…'}</div>`;
+  }
+  const u = m.user, facts = [['Name', u.name], ['Weight', u.weight && `${fmtKg(u.weight)} kg`], ['Rider type', u.type]].filter(f => f[1]);
+  $('profileBody').innerHTML = `<div class="card">${head('cyan', 'i-cal', 'Weekly availability', sub)}${body}</div>
+    <div class="card">${head('navy', 'i-user', 'You', 'From Xert, view only')}${facts.map(([k, v]) => `<div class="prow"><span class="c-mu">${k}</span><b>${esc(v)}</b></div>`).join('') || '<div class="empty">Tap Sync to load your details.</div>'}
+      <a class="btn btn-soft btn-block" style="margin-top:.7rem" href="https://www.xertonline.com/profile/settings" target="_blank" rel="noopener">Change weight on Xert</a></div>`;
+}
+
+/* The edit sheet. state.wk = { d, a (the draft), usual } */
+const wkP = t => `<p class="sub" style="margin-top:.6rem">${t}</p>`, wkButtons = (...b) => `<div class="adapt-actions">${b.join('')}</div>`;
+const wkShell = (d, inner) => actionShell('Weekly availability', `Every ${wkName(d)}`, inner);
+function editWeekday(d, draft = null) {
+  const day = weekDays()?.[d]; if (!day || state.wkSaving) return;
+  state.wk = { d, a: { ...(draft || day.a) }, usual: day.usual };
+  drawWeekday();
+}
+function drawWeekday() {
+  const { d, a, usual } = state.wk;
+  const seg = (key, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, t]) => `<button aria-pressed="${a[key] === v}" onclick="setWk('${key}', ${typeof v === 'string' ? `'${v}'` : v})">${t}</button>`).join('')}</div>`;
+  const chooses = (key, what) => `<button class="wf-box" onclick="setWk('${key}', ${key === 'time' ? `'${usual.time || '08:00'}'` : wkRound(usual.duration || 60)})" aria-label="${what}: Xert chooses. Tap to set it">Xert chooses</button>`;
+  const est = [!a.time && usual.time, !a.duration && usual.duration && wkDur(usual.duration)].filter(Boolean).join(', ');
+  wkShell(d, `<div class="wf">${seg('available', [[true, 'Available'], [false, 'Not available']], 'Available')}</div>
+    ${!a.available ? wkP(`Xert plans no training on ${esc(wkName(d))}s.`) : `
+    <div class="wf"><div class="wf-two"><div><span class="fl">Start time</span>${a.time ? `<input id="wkTime" class="wf-box" type="time" aria-label="Start time" value="${a.time}" onchange="setWk('time', this.value || null)" />` : chooses('time', 'Start time')}</div>
+      <div><span class="fl">Duration</span>${a.duration ? `<div class="wf-box"><button onclick="stepWk(-1)" aria-label="Shorter">−</button><span aria-live="polite">${wkDur(a.duration)}</span><button onclick="stepWk(1)" aria-label="Longer">+</button></div>` : chooses('duration', 'Duration')}</div></div>
+      ${a.time || a.duration ? `<button class="linkbtn" style="margin-top:.6rem" onclick="setWk('auto')">Let Xert choose time and duration</button>` : ''}${est ? `<span class="hint">Xert's choice is usually ${est}. Tap a box to set your own.</span>` : ''}</div>
+    <div class="wf"><span class="fl">Intensity</span>${seg('intensity', Object.entries(WK_INT), 'Intensity')}<span class="hint">Low is easy riding, High has intervals. Recovery still comes first.</span></div>
+    ${a.duration ? `<div class="wf"><span class="fl">Length</span>${seg('progressive', [[true, 'Flexible'], [false, 'Fixed']], 'Length')}<span class="hint">Flexible lets Xert go a bit longer than you set. Fixed is a hard limit.</span></div>` : ''}`}
+    ${wkButtons(`<button class="btn btn-primary btn-block" onclick="saveWeekday()">Save for every ${esc(wkName(d))}</button>`)}
+    <p class="sub" style="margin-top:.6rem;font-size:.82rem;text-align:center">Dates you've set on their own keep their own setting.</p>`);
+}
+const wkRound = min => Math.min(WK_DUR.max, Math.max(WK_DUR.min, Math.round(min / WK_DUR.step) * WK_DUR.step));
+function setWk(key, v) {
+  const a = state.wk.a;
+  if (key === 'auto') { a.time = a.duration = null; a.progressive = true; } else a[key] = v;
+  if (key === 'time' && v && $('wkTime')) return; // the field already shows it, and a redraw would close the picker
+  const was = document.activeElement?.getAttribute('onclick');
+  drawWeekday();
+  if (was) [...$('sheetBody').querySelectorAll('[onclick]')].find(b => b.getAttribute('onclick') === was)?.focus(); // keep keyboard focus
+}
+function stepWk(n) { // to the next quarter hour, also from a value such as 100 min
+  const { step, min, max } = WK_DUR, x = state.wk.a.duration;
+  setWk('duration', Math.min(Math.max(max, x), Math.max(Math.min(min, x), (n > 0 ? Math.floor(x / step) + 1 : Math.ceil(x / step) - 1) * step)));
+}
+const wkForm = a => a.available ? { available: 'true', time: a.time || '', duration: a.duration ?? '', intensity: a.intensity, progressive: String(a.progressive) } : { available: 'false' };
+const wkSame = (x, y) => x.available === y.available && (!x.available || ['time', 'duration', 'intensity', 'progressive'].every(k => x[k] === y[k]));
+const wkText = a => !a.available ? 'not available' : [a.time || (a.duration ? 'any time' : 'time and duration chosen by Xert'), a.duration && wkDur(a.duration), `${WK_INT[a.intensity]} intensity`, a.duration && (a.progressive ? 'flexible length' : 'fixed length')].filter(Boolean).join(', ');
+async function saveWeekday(undo = null) { // undo: the setting to put back
+  if (state.wkSaving) return;
+  const { d } = state.wk, a = undo || state.wk.a, name = esc(wkName(d));
+  if (state.mode === 'demo' || !LS.get('token')) {
+    wkShell(d, wkP('This is sample data. Connect your Xert account to change your availability.') + wkButtons(`<button class="btn btn-primary" onclick="closeSheet();switchTab('settings','connect')">Connect</button>`)); return;
+  }
+  const keep = () => sessionStorage.setItem('xc_week_draft', JSON.stringify({ d, a }));
+  const grant = `grantScope('${AVAIL_SCOPE}','week')`;
+  if (takeDenied(AVAIL_SCOPE)) {
+    keep();
+    wkShell(d, wkP('Xert refused the extra permission, so nothing was changed. Your connection still works as before.')
+      + `<ol class="sub" style="margin:.6rem 0 0 1.1rem;line-height:1.6"><li>Open <a href="https://www.xertonline.com/integrations/myapp" target="_blank" rel="noopener">Xert → Integrations → My App</a>.</li><li>In <b>My App Info</b>, change <b>What it may do</b> to an option that includes availability (<b>${AVAIL_SCOPE}</b>), and save.</li><li>Come back and tap <b>Try again</b>.</li></ol>`
+      + wkButtons(`<button class="btn btn-primary" onclick="${grant}">Try again</button>`)); return;
+  }
+  const askPermission = () => { keep(); wkShell(d, wkP(`To save your availability in Xert, the app needs one more permission (<b>${AVAIL_SCOPE}</b>). You'll sign in to Xert once more to allow it, and the change is then made.`)
+    + wkButtons(`<button class="btn btn-primary" onclick="${grant}">Allow and continue</button>`)); };
+  if (hasScope(AVAIL_SCOPE) === false) { askPermission(); return; }
+  state.wkSaving = true;
+  wkShell(d, wkP('Saving to Xert…'));
+  try {
+    const date = Array.from({ length: 7 }, (_, i) => isoLocal(i)).find(x => dateFromIso(x).getDay() === d);
+    // Read it first: it may have been changed on Xert's site, and Undo puts back what is there now
+    const before = readWeekday((await api('availability', `${AVAIL_PATH}?date=${date}`))?.weekday_availability);
+    if (!before) throw new Error("Xert's answer had no weekly availability.");
+    const same = wkSame(before, a);
+    const r = same ? null : await apiPost('availability (save weekday)', AVAIL_PATH, { date, scope: 'weekday', ...wkForm(a) }, { idempotencyKey: false });
+    const now = same ? before : readWeekday(r?.weekday_availability);
+    if (!now || now.available !== a.available) throw new Error(`Xert answered, but ${name}s did not change.`);
+    const w = LS.get('week');
+    if (w?.days) { w.days[d] = { a: now, usual: r?.usual ? wkUsual(r.usual) : w.days[d].usual }; w.saved = Date.now(); LS.set('week', w); }
+    // Dates that follow their weekday change with it; the Calendar checks them all with Xert when it next opens
+    const s = availStore();
+    for (const [iso, e] of Object.entries(s.days)) if (e.day && !e.day.own && dateFromIso(iso).getDay() === d) { e.day.availability = r?.weekday_availability || e.day.availability; e.prev = null; }
+    s.at = 0; LS.set('avail', s);
+    state.wk.a = { ...now }; state.wkUndo = before;
+    renderCalendar(state.model); renderProfile();
+    wkShell(d, wkP(`${same ? 'Xert already has this.' : 'Saved in Xert.'} ${name}s are ${same ? '' : 'now '}<b>${esc(wkText(now))}</b>.${wkSame(now, a) ? '' : " That isn't exactly what you asked for, so check it on Xert's site."}`) + wkP('Your plan only changes when you adapt it.')
+      + wkButtons('<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>', undo || same ? '' : '<button class="btn btn-soft" onclick="saveWeekday(state.wkUndo)">Undo</button>'));
+    if (date === isoLocal(0) && !same) syncLive(); // today's target can change with it
+  } catch (e) {
+    if (e.status === 403 && e.code === 'insufficient_scope') askPermission();
+    else {
+      state.wk.a = { ...a };
+      wkShell(d, wkP(e.network || /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert, so the change may not have been saved." : `Xert didn't save the change: ${esc(e.message)}`)
+        + wkButtons('<button class="btn btn-primary" onclick="saveWeekday()">Try again</button>'));
+    }
+  } finally { state.wkSaving = false; }
+  renderDiag();
+}
+function resumeWeekday() { // back from the sign-in that allows it
+  const w = JSON.parse(sessionStorage.getItem('xc_week_draft') || 'null'); sessionStorage.removeItem('xc_week_draft');
+  switchTab('profile');
+  if (!w) return;
+  state.wk = { d: w.d, a: w.a, usual: weekDays()?.[w.d]?.usual || {} };
+  saveWeekday();
 }
 
 /* ---------- intervals.icu export (POST /api/v1/athlete/{id}/events/bulk?upsert=true, Basic API_KEY:key) ---------- */
@@ -2432,7 +2640,11 @@ function setIcuAuto(on) {
 
 /* ---------- Settings & diagnostics ---------- */
 function renderSettings() {
-  const connected = !!LS.get('token'), c = cfg();
+  const connected = !!LS.get('token'), c = cfg(), icu = icuCfg(), bad = Object.values(state.diag).filter(d => d.error).length;
+  $('setConn').textContent = connected ? 'Connected' : 'Not connected';
+  $('setWx').textContent = LS.get('place')?.name || 'Set where you ride';
+  $('setIcu').textContent = !icu.key ? 'Send your planned workouts' : icu.auto === false ? 'Key saved, sending by hand' : 'Sends plan changes when the app syncs';
+  $('setDiag').textContent = bad ? `⚠ ${bad} call${bad > 1 ? 's' : ''} failed` : 'What Xert answered to each call';
   $('disconnectBtn').classList.toggle('hidden', !connected);
   $('connInfo').textContent = connected
     ? `Connected to Xert${DEFAULT_CLIENT_ID && c.clientId !== DEFAULT_CLIENT_ID ? " with your own client ID" : ""}. ${LS.get('token').refresh_token ? 'The token refreshes automatically.' : 'The token lasts about an hour.'}`
@@ -2478,32 +2690,39 @@ function copyDiag() {
    ===================================================================== */
 /* Tabs and the ride sheet use browser history, so Android's back gesture (or the browser Back button)
    returns to the previous tab, or closes ride details, instead of leaving the app. */
-function switchTab(t) {
-  if (state.skipPop) { state.afterPop = () => switchTab(t); return; } // a sheet is still closing: switch once its history entry is gone
-  if (t === state.tab) return showTab(t);
-  history.replaceState({ ...(history.state || {}), tab: state.tab, y: scrollY }, '');
-  history.pushState({ tab: t }, '');
-  showTab(t);
+const SET_SECTIONS = { connect: 'Xert connection', weather: 'Weather', icu: 'intervals.icu', diag: 'Sync diagnostics' };
+function switchTab(t, sec = null) { // sec: a section of Settings; without one, its list
+  if (state.skipPop) { state.afterPop = () => switchTab(t, sec); return; } // a sheet is still closing: switch once its history entry is gone
+  if (t === state.tab && sec === state.sec) return showTab(t, sec);
+  history.replaceState({ ...(history.state || {}), tab: state.tab, sec: state.sec, y: scrollY }, '');
+  history.pushState({ tab: t, sec }, '');
+  showTab(t, sec);
 }
-function sheetOpened() { if (!history.state?.sheet) history.pushState({ tab: state.tab, sheet: true }, ''); }
+function sheetOpened() { if (!history.state?.sheet) history.pushState({ tab: state.tab, sec: state.sec, sheet: true }, ''); }
 addEventListener('popstate', e => {
   if (state.skipPop) { state.skipPop = false; const f = state.afterPop; state.afterPop = null; f?.(); return; }
   if (!$('sheet').classList.contains('hidden')) { hideSheet(); return; }
-  const t = e.state?.tab || 'home';
-  if (t !== state.tab) showTab(t);
+  const t = e.state?.tab || 'home', sec = e.state?.sec || null;
+  if (t !== state.tab || sec !== state.sec) showTab(t, sec);
   if (e.state?.y != null) requestAnimationFrame(() => scrollTo({ top: e.state.y }));
 });
-function showTab(t) {
-  state.tab = t;
+function showTab(t, sec = null) {
+  state.tab = t; state.sec = sec;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + t));
   document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('on', b.id === 'nav-' + t));
-  if (t === 'settings') fillSettings();
+  $('cogBtn').classList.toggle('on', t === 'settings');
+  if (t === 'settings') {
+    fillSettings(); renderSettings();
+    document.querySelectorAll('#page-settings [data-sec]').forEach(c => c.classList.toggle('hidden', c.dataset.sec !== (sec || 'menu')));
+    $('setTitle').textContent = SET_SECTIONS[sec] || 'Settings';
+  }
+  if (t === 'profile') { renderProfile(); loadWeek(); }
   if (t === 'signature' && state.model) requestAnimationFrame(() => renderTrends(state.model));
   if (t === 'program' && state.model) requestAnimationFrame(() => renderProgram(state.model));
   if (t !== 'home') window.scrollTo({ top: 0 });
   if (t === 'calendar') { requestAnimationFrame(() => scrollToToday(false)); loadAvailability(); }
 }
-function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing your last sync.', true); return; } LS.get('token') ? syncLive() : (switchTab('settings'), toast('Connect your Xert account first.', true)); }
+function syncNow() { if (!navigator.onLine) { toast('You are offline. Showing your last sync.', true); return; } LS.get('token') ? syncLive() : (switchTab('settings', 'connect'), toast('Connect your Xert account first.', true)); }
 function setBusy(b) { $('syncIcon').classList.toggle('spin', b); $('syncBtn').disabled = b; renderChrome(); }
 function saveCfg() {
   const c = cfg();
@@ -2529,7 +2748,8 @@ function toast(msg, err = false) {
 function applyThemeUi() {
   const dark = document.documentElement.classList.contains('dark');
   $('themeIcon').innerHTML = `<use href="#${dark ? 'i-sun' : 'i-moon'}"/>`;
-  $('themeLbl').textContent = dark ? 'Light' : 'Dark';
+  $('themeLbl').textContent = dark ? 'On' : 'Off';
+  $('themeBtn').setAttribute('aria-checked', String(dark));
   document.querySelectorAll('meta[name=theme-color]').forEach(m => m.setAttribute('content', dark ? '#0F1424' : '#E3F0FA'));
 }
 function toggleTheme() {
@@ -2538,7 +2758,7 @@ function toggleTheme() {
   applyThemeUi(); if (state.model) render();
   const rm = $('ride-map'); if (rm?._pts) drawRouteMap(rm, rm._pts);
 }
-function openSettings() { switchTab('settings'); }
+function openSettings() { switchTab('settings', 'connect'); }
 function hideToast() { $('toast').classList.remove('show'); }
 
 /* =====================================================================
@@ -2683,7 +2903,7 @@ function renderTrends(m) {
   document.querySelectorAll('#rangeChips button').forEach(b => b.classList.toggle('on', +b.dataset.d === state.trendDays));
   const hist = m.history;
   if (!hist) {
-    const msg = `<div class="empty">${state.mode === 'live' ? 'No fitness history returned. Check the Sync tab for the fitness/history call.' : 'No history.'}</div>`;
+    const msg = `<div class="empty">${state.mode === 'live' ? 'No fitness history returned. Settings → Sync diagnostics shows what Xert answered.' : 'No history.'}</div>`;
     box.innerHTML = msg; loadBox.innerHTML = ''; btBox.innerHTML = ''; return;
   }
   if (state.tab !== 'signature') { state.trendsDirty = true; return; } // charts need a visible container to size
@@ -2762,9 +2982,10 @@ function renderProgram(m) {
   if (state.tab !== 'program') return; // the charts need a visible container to size
   const head = (color, icon, title, sub) => `<div class="hrow"><div class="ico ${color}"><svg><use href="#${icon}"/></svg></div><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>`;
   const xertBtn = (url = 'https://www.xertonline.com', label = 'Open Xert') => `<a class="btn btn-soft" href="${esc(url)}" target="_blank" rel="noopener">${label}</a>`;
+  const availBtn = `<button class="btn btn-soft" onclick="switchTab('profile')">Edit availability</button>`;
   if (!g) {
     const asked = 'plan' in state.raw;
-    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}<div class="empty">${asked ? "Xert didn't return your program. The Sync tab shows what it answered." : 'Tap Sync to load your program.'}</div></div>`;
+    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}<div class="empty">${asked ? "Xert didn't return your program. Settings → Sync diagnostics shows what it answered." : 'Tap Sync to load your program.'}</div></div>`;
     return;
   }
   const day = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' });
@@ -2790,7 +3011,7 @@ function renderProgram(m) {
     const wait = g.start ? dayDiff(g.start) : null;
     const note = g.upcoming ? (wait > 0 ? `Your plan starts in ${plural(wait, 'day')}.` : 'Your plan is due to start. Sync to see its progress.')
       : "You're on Xert's adaptive training advice. Progress against a plan shows here when a Goal, Event or Race plan is running.";
-    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}${top()}<p class="sub" style="margin-top:.5rem">${note}</p>${factsHtml}<div class="btn-row">${xertBtn()}</div></div>`;
+    box.innerHTML = `<div class="card">${head('blue', 'i-target', 'Your program')}${top()}<p class="sub" style="margin-top:.5rem">${note}</p>${factsHtml}<div class="btn-row">${availBtn}${xertBtn()}</div></div>`;
     return;
   }
 
@@ -2823,7 +3044,7 @@ function renderProgram(m) {
 
   box.innerHTML = `<div class="grid two"><div class="col">
     <div class="card">${head('blue', 'i-target', 'Your program', `From Xert${old}`)}${top(progress)}${factsHtml}
-      <div class="btn-row">${pr.adapting_would_change_it ? '<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>' : ''}${g.reportUrl ? xertBtn(g.reportUrl, 'Full report in Xert') : xertBtn()}</div>
+      <div class="btn-row">${pr.adapting_would_change_it ? '<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>' : ''}${availBtn}${g.reportUrl ? xertBtn(g.reportUrl, 'Full report in Xert') : xertBtn()}</div>
       ${pr.adapting_would_change_it ? '<p class="sub" style="margin-top:.6rem">Your riding or availability has changed since the plan was saved, so adapting it would plan the days ahead again.</p>' : ''}</div>
     <div class="card">${head('green', 'i-check', "How you're tracking", 'The forecast is only as fresh as your last adapt')}
       <div class="row" style="flex-wrap:wrap"><b style="font-size:1.1rem;flex:1 1 12rem">${esc(g.headline?.text || planWords(g.headline?.key) || 'Plan status')}</b>${planPill(pr.label)}</div>
@@ -3321,7 +3542,7 @@ function registerSW(onUpdate = showUpdateBar) {
   await handleRedirect();
   history.replaceState({ tab: state.tab || 'home' }, '');
   const token = LS.get('token'), cache = LS.get('cache');
-  if (state.actionToken) setTimeout(() => { switchTab('settings'); showActionToken(); }, 300);
+  if (state.actionToken) setTimeout(() => { switchTab('settings', 'icu'); showActionToken(); }, 300);
   if (token) {
     if (cache?.raw && LS.get('mode') !== 'demo') {
       cache.raw.day ||= localDay(new Date(cache.at).toISOString()); // synced before build 58
@@ -3332,6 +3553,7 @@ function registerSW(onUpdate = showUpdateBar) {
     if (LS.get('mode') !== 'demo' && (!cache || Date.now() - cache.at > 10 * 60_000)) syncLive();
     const after = sessionStorage.getItem('xc_after_login') || ''; sessionStorage.removeItem('xc_after_login');
     if (after === 'adapt') { switchTab('calendar'); openAdapt(); }
+    if (after === 'week') resumeWeekday();
     const av = after.match(/^avail:(\d{4}-\d\d-\d\d):([01])$/);
     if (av) { switchTab('calendar'); setAvailable(av[1], av[2] === '1'); }
   } else {
