@@ -915,7 +915,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 66 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 67 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -928,7 +928,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 66; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 67; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1138,8 +1138,8 @@ function readMedals(raw) {
   for (const b of list) {
     const md = medalOf(b?.medal ?? b);
     if (!md) continue;
-    if (b.path) byPath.set(String(b.path), md);
-    const d = localDay(b.start_date || b.date);
+    if (b.path) { byPath.set(String(b.path), md); continue; }
+    const d = localDay(b.start_date || b.date); // only without a path: other rides that day are not breakthroughs
     if (d) byDate.set(d, md);
   }
   return { byPath, byDate };
@@ -1200,7 +1200,7 @@ function buildModel(raw) {
   if (!calendar && (raw.activities || raw.targetsRange)) calendar = calendarFromActivities(raw.activities, raw.targetsRange);
   const history = readHistory(raw.history);
   const medals = readMedals(raw.breakthroughs);
-  if (history) for (const p of history) { const md = (p.path && medals.byPath.get(String(p.path))) || medals.byDate.get(p.iso); if (md) { p.medal = md; if (!p.near) p.bt = true; } }
+  if (history) for (const p of history) { const md = (p.path && medals.byPath.get(String(p.path))) || medals.byDate.get(p.iso); if (md) { p.medal = md; p.bt = true; p.near = false; } } // Xert's medal beats the signature check in readHistory
   if (calendar) for (const d of calendar) for (const c of d.completed) { const md = (c.path && medals.byPath.get(String(c.path))); if (md) { c.medal = md; c.breakthrough = true; c.nearBreakthrough = false; } }
   if (calendar && history) {
     const byPath = new Map(history.filter(p => p.path).map(p => [p.path, p]));
@@ -3210,10 +3210,12 @@ function rideHtml(a, ref, hadPath) {
   for (const k of ['medal', 'breakthrough', 'near_breakthrough']) if (s[k] != null) extra.unshift([k, typeof s[k] === 'object' ? JSON.stringify(s[k]) : String(s[k])]);
 
   const after = readSignature({ signature: a?.sig || a?.signature }), before = readSignature({ signature: a?.prev_sig });
-  // A real breakthrough raises the signature; if Xert gives both and nothing went up, it was not one
-  if (bt === 'bt' && after.tp != null && before.tp != null && !['tp', 'hie', 'pp'].some(k => after[k] != null && before[k] != null && after[k] > before[k] + 0.05)) bt = 'near';
+  // Xert's medal settles it. Without one, a real breakthrough raises the signature: if Xert gives both and nothing went up, it was not one
+  const medal = (ref.path && state.model?.medals?.byPath.get(String(ref.path))) || null;
+  if (medal) bt = 'bt';
+  else if (bt === 'bt' && after.tp != null && before.tp != null && !['tp', 'hie', 'pp'].some(k => after[k] != null && before[k] != null && after[k] > before[k] + 0.05)) bt = 'near';
   if (bt == null && ref.nearBreakthrough) bt = 'near';
-  if (a && ref.breakthrough === false && bt === 'bt' && state.model?.history?.some(p => p.path === ref.path)) bt = 'near';
+  if (!medal && a && ref.breakthrough === false && bt === 'bt' && state.model?.history?.some(p => p.path === ref.path)) bt = 'near';
   const sigRows = (after.tp != null && before.tp != null) ? [['TP', 'tp', 'W', 0], ['HIE', 'hie', 'kJ', 1], ['PP', 'pp', 'W', 0], ['LTP', 'ltp', 'W', 0]]
     .filter(([, k]) => after[k] != null).map(([l, k, u, d]) => `<tr><td>${l}</td><td>${before[k] == null ? '—' : round(before[k], d)}</td><td>${round(after[k], d)} ${u}</td><td>${deltaHtml(after[k], before[k], '', d)}</td></tr>`).join('') : '';
   const hasStreams = !!readStreams(a);
@@ -3221,7 +3223,7 @@ function rideHtml(a, ref, hadPath) {
 
   return `<div class="sheet-h"><div style="min-width:0"><div class="eyebrow">${esc(a?.activity_type || 'Ride')} · ${esc(whenTxt)}</div>
       <h3 class="wo-title" style="margin:4px 0 0">${esc(name)}</h3>
-      ${bt === 'bt' ? btBadge((ref.path && state.model?.medals?.byPath.get(String(ref.path))) || ref.medal || medalOf(a?.medal ?? a?.summary?.medal) || medalFromFlag(a?.breakthrough ?? a?.summary?.breakthrough) || state.model?.history?.find(p => p.path === ref.path)?.medal, 'margin:6px 0 0') : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
+      ${bt === 'bt' ? btBadge(medal || ref.medal || medalOf(a?.medal ?? a?.summary?.medal) || medalFromFlag(a?.breakthrough ?? a?.summary?.breakthrough) || state.model?.history?.find(p => p.path === ref.path)?.medal, 'margin:6px 0 0') : bt === 'near' ? '<span class="badge b-near" style="margin:6px 0 0">Near breakthrough</span>' : ''}${tags.map(t => `<span class="badge b-past" style="margin:6px 4px 0 0">${esc(t)}</span>`).join('')}</div>
     <button class="close-btn" onclick="closeSheet()">Close</button></div>
     ${!a && state.mode === 'live' ? `<div class="reason" style="margin-top:0">${hadPath ? 'Xert did not return details for this ride.' : 'This calendar entry has no linked activity in Xert.'} Showing what the calendar knows.</div>` : ''}
     ${xss ? `<div class="xtable" style="margin-top:12px"><div class="g h"><span></span><span class="c-low">Low</span><span class="c-high">High</span><span class="c-peak">Peak</span><span class="c-am">Total</span></div>${xrow('XSS', xss)}</div>` : ''}

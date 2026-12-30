@@ -72,6 +72,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 67:** every ride that Xert gives a gold, silver or bronze breakthrough medal now shows as a breakthrough. Before, the app could hide it as "near" when TP, HIE and PP had not gone up since the previous ride. That check now applies only to rides without a medal.
 - **Build 66:** a red dot on the calendar's **Adapt** button when your plan may benefit from adapting, with the reasons at the top of the Adapt screen. It uses Xert's own signals (your riding or availability has changed since the plan was saved, or days ahead break one of the plan's limits), so it should closely follow the dot on Xert's site, which the API doesn't give directly.
 - **Build 65:** **Change weight on Xert** opens Xert's account settings, where the weight is, instead of the profile page.
 - **Build 64:** new Profile tab, where you can see and change your weekly availability. It takes the place of the Sync tab, whose settings moved behind the cog at the top, together with dark mode. Program and Calendar get an **Edit availability** link.
