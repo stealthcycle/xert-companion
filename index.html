@@ -258,6 +258,10 @@ nav.tabs button.on { background: var(--brand); color: #fff; }
 
 /* Calendar */
 .cal-btns { margin-left: auto; display: flex; gap: .45rem; flex: none; }
+#adaptBtn { position: relative; }
+.adapt-dot { position: absolute; top: -.15rem; right: .1rem; width: .75rem; height: .75rem; border-radius: 50%; background: var(--bad); border: 2px solid var(--card); }
+.adapt-why { background: color-mix(in srgb, var(--bad) 7%, var(--card)); border: 1px solid color-mix(in srgb, var(--bad) 35%, var(--line)); border-radius: 14px; padding: .65rem .8rem; margin-top: .8rem; font-size: .9rem; color: var(--ink); }
+.adapt-why ul { margin: .3rem 0 0 1.1rem; padding: 0; line-height: 1.5; }
 .adapt-list { display: flex; flex-direction: column; gap: .45rem; margin-top: .8rem; }
 .adapt-day { background: var(--sub); border: 1px solid var(--line); border-radius: 14px; padding: .55rem .75rem; display: grid; grid-template-columns: 5.2rem 1fr; gap: .15rem .6rem; align-items: baseline; }
 .adapt-day .d { font-weight: 700; color: var(--ink); font-size: .9rem; }
@@ -746,7 +750,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
       <div class="hrow">
         <div class="ico cyan"><svg><use href="#i-cal"/></svg></div>
         <div><h2>Training calendar</h2><p>Past rides, today and the days ahead</p></div>
-        <div class="cal-btns"><button class="btn btn-soft" onclick="openAdapt()" title="Adapt your forecast in Xert"><svg class="i sm c-br"><use href="#i-sync"/></svg>Adapt</button><button class="btn btn-soft" onclick="scrollToToday()"><svg class="i sm c-br"><use href="#i-target"/></svg>Today</button></div>
+        <div class="cal-btns"><button class="btn btn-soft" id="adaptBtn" onclick="openAdapt()" title="Adapt your forecast in Xert"><svg class="i sm c-br"><use href="#i-sync"/></svg>Adapt<span class="adapt-dot hidden" id="adaptDot"></span></button><button class="btn btn-soft" onclick="scrollToToday()"><svg class="i sm c-br"><use href="#i-target"/></svg>Today</button></div>
       </div>
       <div class="cal-legend">
         <span><i style="background:color-mix(in srgb,var(--brand) 12%,var(--card));border-color:var(--brand)"></i>Today</span>
@@ -911,7 +915,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 65 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 66 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -924,7 +928,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 65; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 66; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -1281,8 +1285,10 @@ async function syncLive() {
       api('plan/progress', `/oauth/v2/plan/progress${state.planChanged ? '?fresh=1' : ''}`, { optional: true }), // Xert keeps its copy for 10 minutes
       api('fitness/history (planned)', `/oauth/v2/fitness/history?from=${today}&to=${isoLocal(365)}&kind=planned&fields=signature,training_load`, { optional: true }),
     ]);
+    // The conflicts load after the sync; until then the last ones stand, unless the plan or availability was changed here
+    const conflicts = state.mode === 'live' && !state.planChanged && state.raw.day === today ? state.raw.conflicts : null;
     if (plan) state.planChanged = false;
-    Object.assign(raw, { user, status, today: td, targets, calendar: mergeCalendars(calA, calB), history, plan, planned });
+    Object.assign(raw, { user, status, today: td, targets, calendar: mergeCalendars(calA, calB), history, plan, planned, conflicts });
     // Medals (gold / silver / bronze) come from the breakthroughs list; 400 days max per call
     raw.breakthroughs = await api('fitness/breakthroughs', `/oauth/v2/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true })
       || await api('fitness/breakthroughs (v1 path)', `/oauth/fitness/breakthroughs?from=${isoLocal(-365)}&to=${today}`, { optional: true });
@@ -1314,7 +1320,7 @@ async function syncLive() {
     state.syncError = { msg: expired ? 'Your Xert sign-in has expired' : /Rate limited/.test(e.message) ? e.message : /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert" : e.message, expired };
     if (expired) LS.del('token');
   } finally {
-    state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability(); loadWeek();
+    state.syncing = false; setBusy(false); render(); loadWeather(); loadAvailability(); loadWeek(); checkAdapt();
     if (planComplete) autoSendToIcu();
   }
 }
@@ -1575,7 +1581,7 @@ const fmtKg = w => w == null ? '—' : String(round(w, 1));
    ===================================================================== */
 function render() {
   const m = state.model; if (!m) return;
-  renderChrome(); renderHome(m); renderCalendar(m); renderSignaturePage(m); renderTrends(m); renderProgram(m); renderProfile(); renderSettings(); renderDiag();
+  renderChrome(); renderHome(m); renderCalendar(m); renderAdaptDot(); renderSignaturePage(m); renderTrends(m); renderProgram(m); renderProfile(); renderSettings(); renderDiag();
 }
 
 function renderChrome() {
@@ -2201,7 +2207,52 @@ function actionShell(tag, title, inner) {
   $('sheet').setAttribute('aria-label', title);
   $('sheetBody').innerHTML = `<div class="row" style="align-items:flex-start"><div><span class="tag">${esc(tag)}</span><h3 class="wo-title" style="margin-top:6px">${esc(title)}</h3></div><button class="btn btn-soft" onclick="closeSheet()">Close</button></div>${inner}`;
 }
-function adaptShell(inner) { actionShell('Xert Forecast AI', 'Adapt forecast', inner); }
+function adaptShell(inner, why = true) { actionShell('Xert Forecast AI', 'Adapt forecast', (why ? adaptWhyHtml() : '') + inner); }
+
+/* The red dot on Adapt. Xert's API doesn't give the dot on its own site, so this uses the two signals it does give:
+   projection.adapting_would_change_it (GET /oauth/v2/plan/progress), and the days ahead that break one of the plan's limits
+   (GET /oauth/v2/plan/conflicts -> { days: [{ date, issues: [{ text, already_planned }] }] }), which takes some seconds. */
+function planIsAhead() { const g = state.model?.program; return state.mode === 'live' && !!g?.running && !(g.end && g.end <= isoLocal(0)); }
+function adaptReasons() {
+  if (!planIsAhead()) return { changed: false, days: [] };
+  return {
+    changed: state.model.program.projection?.adapting_would_change_it === true,
+    days: arr(state.raw.conflicts?.days).filter(d => d?.date >= isoLocal(0) && arr(d.issues).length),
+  };
+}
+function renderAdaptDot() {
+  const { changed, days } = adaptReasons(), on = changed || days.length > 0;
+  $('adaptDot').classList.toggle('hidden', !on);
+  $('adaptBtn').title = on ? 'Your plan may benefit from adapting' : 'Adapt your forecast in Xert';
+  if (on) $('adaptBtn').setAttribute('aria-label', 'Adapt: your plan may benefit from it'); else $('adaptBtn').removeAttribute('aria-label');
+}
+function adaptWhyHtml() {
+  const { changed, days } = adaptReasons(), MAX = 4;
+  if (!changed && !days.length) return '';
+  const day = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
+  const items = days.slice(0, MAX).map(d => `<li><b>${esc(day(d.date))}:</b> ${d.issues.map(i => esc(i.text || planWords(i.code))).join(' ')}</li>`);
+  if (days.length > MAX) items.push(`<li>${plural(days.length - MAX, 'more day')}</li>`);
+  const kept = days.length && days.every(d => d.issues.every(i => i.already_planned));
+  return `<div class="adapt-why"><b>Why adapt?</b><ul>${changed ? '<li>Your riding or availability has changed since the plan was saved.</li>' : ''}${items.join('')}</ul>
+    ${kept ? '<p class="sub" style="margin-top:.4rem">These days were already like this when Xert made the plan, so adapting may not clear them.</p>' : ''}</div>`;
+}
+async function checkAdapt() { // after a sync, or after a change to availability
+  const raw = state.raw;
+  if (state.syncing || !planIsAhead() || !LS.get('token') || !navigator.onLine) return;
+  const got = {};
+  if (state.planChanged) {
+    const plan = await api('plan/progress', '/oauth/v2/plan/progress?fresh=1', { optional: true });
+    if (plan) got.plan = plan;
+  }
+  const conflicts = await api('plan/conflicts', '/oauth/v2/plan/conflicts', { optional: true });
+  if (conflicts) got.conflicts = conflicts;
+  if (state.raw !== raw || !LS.get('token')) return; // synced again or disconnected meanwhile
+  Object.assign(raw, got);
+  const cache = LS.get('cache');
+  if (cache?.raw) LS.set('cache', { ...cache, raw: { ...cache.raw, ...got } });
+  if (got.plan) { state.planChanged = false; state.model.program = readProgram(raw, raw.status || {}, raw.user || {}); renderProgram(state.model); }
+  renderAdaptDot(); renderDiag();
+}
 function adaptDays(r) {
   const s = r?.summary;
   const days = Array.isArray(s) ? s : Array.isArray(s?.days) ? s.days : (s && typeof s === 'object') ? Object.entries(s).map(([date, v]) => ({ date, ...(v || {}) })) : [];
@@ -2262,7 +2313,7 @@ async function applyAdapt() {
     const form = { schedule_workouts: $('adaptSched')?.checked ? '1' : '0' };
     if (pid) form.preview_id = pid;
     const r = await apiPost('adapt apply', '/oauth/v2/plan/adapt', form);
-    adaptShell(`<p class="sub" style="margin-top:.6rem">Done. Xert has adapted your forecast.</p>${adaptSummaryHtml(r)}<div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet()">Close</button></div>`);
+    adaptShell(`<p class="sub" style="margin-top:.6rem">Done. Xert has adapted your forecast.</p>${adaptSummaryHtml(r)}<div class="adapt-actions"><button class="btn btn-primary" onclick="closeSheet()">Close</button></div>`, false);
     toast('Forecast adapted. Syncing…');
     state.adaptPreview = null; state.planChanged = true;
     syncLive();
@@ -2369,7 +2420,9 @@ async function setAvailable(date, on, { undo = null } = {}) {
     availShell(date, p(`${same ? 'Xert already has this.' : 'Saved in Xert.'} ${what}`) + p(plan) + buttons(
       `<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>`,
       undo || same ? '' : `<button class="btn btn-soft" onclick="setAvailable('${date}',${!on},{undo:state.availUndo})">Undo</button>`));
+    if (!same) state.planChanged = true;
     if (date === isoLocal(0)) syncLive(); // today's target can change with it
+    else if (!same) checkAdapt();
   } catch (e) {
     if (e.status === 403 && e.code === 'insufficient_scope') askPermission();
     else availShell(date, p(e.network || /Failed to fetch|NetworkError|Load failed/i.test(e.message) ? "Couldn't reach Xert, so the change may not have been saved." : `Xert didn't save the change: ${esc(e.message)}`)
@@ -2521,7 +2574,7 @@ async function saveWeekday(undo = null) { // undo: the setting to put back
     renderCalendar(state.model); renderProfile();
     wkShell(d, wkP(`${same ? 'Xert already has this.' : 'Saved in Xert.'} ${name}s are ${same ? '' : 'now '}<b>${esc(wkText(now))}</b>.${wkSame(now, a) ? '' : " That isn't exactly what you asked for, so check it on Xert's site."}`) + wkP('Your plan only changes when you adapt it.')
       + wkButtons('<button class="btn btn-primary" onclick="openAdapt()">Preview new forecast</button>', undo || same ? '' : '<button class="btn btn-soft" onclick="saveWeekday(state.wkUndo)">Undo</button>'));
-    if (date === isoLocal(0) && !same) syncLive(); // today's target can change with it
+    if (!same) { state.planChanged = true; if (date === isoLocal(0)) syncLive(); else checkAdapt(); } // today's target can change with it
   } catch (e) {
     if (e.status === 403 && e.code === 'insufficient_scope') askPermission();
     else {
