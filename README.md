@@ -72,6 +72,7 @@ Raise the build number in all four places, or phones keep the old version: `BUIL
 
 ## Changes
 
+- **Build 68:** the red dot on **Adapt** shows only when days ahead break one of the plan's limits. It no longer comes on just because your riding or availability differs from the saved plan, which could happen when adapting would change nothing. **Target reached** on the Adapt screen shows Xert's answer instead of "—".
 - **Build 67:** every ride that Xert gives a gold, silver or bronze breakthrough medal now shows as a breakthrough. Before, the app could hide it as "near" when TP, HIE and PP had not gone up since the previous ride. That check now applies only to rides without a medal.
 - **Build 66:** a red dot on the calendar's **Adapt** button when your plan may benefit from adapting, with the reasons at the top of the Adapt screen. It uses Xert's own signals (your riding or availability has changed since the plan was saved, or days ahead break one of the plan's limits), so it should closely follow the dot on Xert's site, which the API doesn't give directly.
 - **Build 65:** **Change weight on Xert** opens Xert's account settings, where the weight is, instead of the profile page.

@@ -915,7 +915,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
     </div>
   </section>
 
-  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 67 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
+  <p class="site-foot">Personal tool using the Xert API. Not affiliated with Xert. · build 68 · <a href="https://github.com/stealthcycle/xert-companion/commits/main" target="_blank" rel="noopener">changes</a></p>
 </div>
 
 <button id="updateBar" class="btn btn-primary update-bar hidden" onclick="location.reload()">New version ready · Reload</button>
@@ -928,7 +928,7 @@ pre { background: var(--sub); border: 1px solid var(--line); border-radius: 14px
 
 <script src="xert-core.js"></script>
 <script>
-const BUILD = 67; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
+const BUILD = 68; // keep equal to CORE_BUILD in xert-core.js and BUILD in sw.js
 'use strict';
 /* =====================================================================
    CONFIG & STORAGE
@@ -2209,9 +2209,10 @@ function actionShell(tag, title, inner) {
 }
 function adaptShell(inner, why = true) { actionShell('Xert Forecast AI', 'Adapt forecast', (why ? adaptWhyHtml() : '') + inner); }
 
-/* The red dot on Adapt. Xert's API doesn't give the dot on its own site, so this uses the two signals it does give:
-   projection.adapting_would_change_it (GET /oauth/v2/plan/progress), and the days ahead that break one of the plan's limits
-   (GET /oauth/v2/plan/conflicts -> { days: [{ date, issues: [{ text, already_planned }] }] }), which takes some seconds. */
+/* The red dot on Adapt. Xert's API doesn't give the dot on its own site; the closest it has is the days ahead that break one of
+   the plan's limits (GET /oauth/v2/plan/conflicts -> { days: [{ date, issues: [{ text, already_planned }] }] }), which takes some seconds.
+   projection.adapting_would_change_it (GET /oauth/v2/plan/progress) doesn't turn it on: it only says the riding or availability differ
+   from the saved plan, which can be so when adapting changes no day at all. */
 function planIsAhead() { const g = state.model?.program; return state.mode === 'live' && !!g?.running && !(g.end && g.end <= isoLocal(0)); }
 function adaptReasons() {
   if (!planIsAhead()) return { changed: false, days: [] };
@@ -2221,18 +2222,18 @@ function adaptReasons() {
   };
 }
 function renderAdaptDot() {
-  const { changed, days } = adaptReasons(), on = changed || days.length > 0;
+  const on = adaptReasons().days.length > 0;
   $('adaptDot').classList.toggle('hidden', !on);
   $('adaptBtn').title = on ? 'Your plan may benefit from adapting' : 'Adapt your forecast in Xert';
   if (on) $('adaptBtn').setAttribute('aria-label', 'Adapt: your plan may benefit from it'); else $('adaptBtn').removeAttribute('aria-label');
 }
 function adaptWhyHtml() {
   const { changed, days } = adaptReasons(), MAX = 4;
-  if (!changed && !days.length) return '';
+  if (!days.length) return '';
   const day = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
   const items = days.slice(0, MAX).map(d => `<li><b>${esc(day(d.date))}:</b> ${d.issues.map(i => esc(i.text || planWords(i.code))).join(' ')}</li>`);
   if (days.length > MAX) items.push(`<li>${plural(days.length - MAX, 'more day')}</li>`);
-  const kept = days.length && days.every(d => d.issues.every(i => i.already_planned));
+  const kept = days.every(d => d.issues.every(i => i.already_planned));
   return `<div class="adapt-why"><b>Why adapt?</b><ul>${changed ? '<li>Your riding or availability has changed since the plan was saved.</li>' : ''}${items.join('')}</ul>
     ${kept ? '<p class="sub" style="margin-top:.4rem">These days were already like this when Xert made the plan, so adapting may not clear them.</p>' : ''}</div>`;
 }
@@ -2268,8 +2269,8 @@ function adaptDays(r) {
 }
 function adaptSummaryHtml(r) {
   const days = adaptDays(r);
-  const changed = typeof r?.changed_days === 'number' ? r.changed_days : Array.isArray(r?.changed_days) ? r.changed_days.length : days.length;
-  const reached = r?.target_reached ?? r?.target?.reached ?? r?.reaches_target ?? (typeof r?.target === 'boolean' ? r.target : null);
+  const cd = r?.summary?.changed_days ?? r?.changed_days, changed = typeof cd === 'number' ? cd : Array.isArray(cd) ? cd.length : days.length;
+  const reached = r?.summary?.target?.reached ?? r?.target_reached ?? r?.target?.reached ?? r?.reaches_target ?? (typeof r?.target === 'boolean' ? r.target : null);
   const wh = r?.weekly_hours;
   const whTxt = typeof wh === 'number' ? `${round(wh, 1)} h/week` : Array.isArray(wh) ? wh.map(w => typeof w === 'object' ? round(num(w.hours ?? w.value), 1) : round(num(w), 1)).filter(v => v != null).join(' · ') + ' h' : (wh && typeof wh === 'object') ? Object.values(wh).map(v => round(num(v?.hours ?? v), 1)).join(' · ') + ' h' : null;
   const fmtD = iso => dateFromIso(iso).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
