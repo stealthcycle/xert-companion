@@ -1,0 +1,38 @@
+{
+ "at": "2027-01-02T13:28:17.696Z",
+ "date": "2027-01-03",
+ "status": {
+  "freshness": "Very tired",
+  "stars": 3.6,
+  "level": "Competitive",
+  "tl": 96.7,
+  "rl": 111.1,
+  "form": 15.6
+ },
+ "xss": {
+  "daily": {
+   "total": 189.8,
+   "low": 165.2,
+   "high": 20.1,
+   "peak": 4.5
+  },
+  "completed": {
+   "total": 0,
+   "low": 0,
+   "high": 0,
+   "peak": 0
+  },
+  "remaining": {
+   "total": 189.6,
+   "low": 165,
+   "high": 20.1,
+   "peak": 4.5
+  }
+ },
+ "workout": {
+  "name": "XMB Mixed Breakaway Specialist Ride",
+  "durationSec": null,
+  "xss": 189.81777954101562
+ },
+ "reason": "Today is a high intensity day in your training plan's forecast: 190 XSS in the 3.2 h you have, at difficulty 96. Your status is Very tired."
+}
